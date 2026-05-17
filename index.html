@@ -1,690 +1,679 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Calendar as CalendarIcon, Heart, Share2, PlayCircle, PauseCircle, 
-  BookOpen, ChevronLeft, ChevronRight, Sparkles, 
-  CheckCircle2, Compass, Flame, Map, Loader2
-} from 'lucide-react';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Bhagavad Gita Daily</title>
 
-const fontStyles = `
-  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Tiro+Devanagari+Hindi:ital@0;1&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap');
-
-  :root {
-    --app-bg: #FCF8F2;
-    --app-primary: #E8833A;
-  }
-  body {
-    background-color: #1a1a1a;
-    margin: 0;
-    font-family: 'Outfit', sans-serif;
-    overscroll-behavior-y: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .sanskrit-text {
-    font-family: 'Tiro Devanagari Hindi', serif;
-    line-height: 1.8;
-  }
-  .serif-heading {
-    font-family: 'Playfair Display', serif;
-  }
-  .glass-card {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.8);
-    box-shadow: 0 8px 32px rgba(232, 131, 58, 0.08);
-  }
-  ::-webkit-scrollbar {
-    width: 0px;
-    background: transparent;
-  }
-`;
-
-const START_DATE_STR = "2026-05-17"; 
-const TOTAL_VERSES = 700;
-const CHAPTER_COUNTS = [
-  47, 72, 43, 42, 29, 47, 30, 28, 34, 42, 55, 20, 35, 27, 20, 24, 28, 78
-];
-
-const getLocalYMD = (dateObj) => {
-  const y = dateObj.getFullYear();
-  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-  const d = String(dateObj.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-};
-
-const getDayOffset = (targetYMD) => {
-  const [sy, sm, sd] = START_DATE_STR.split('-').map(Number);
-  const [ty, tm, td] = targetYMD.split('-').map(Number);
-  const start = new Date(sy, sm - 1, sd);
-  const target = new Date(ty, tm - 1, td);
-  return Math.floor((target.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-};
-
-const getGitaPosition = (offset) => {
-  let validOffset = Math.max(0, Math.min(offset, TOTAL_VERSES - 1));
-  let remaining = validOffset;
+  <!-- Google Fonts for Divine Aesthetics -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Tiro+Devanagari+Hindi:ital@0;1&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
   
-  for (let i = 0; i < CHAPTER_COUNTS.length; i++) {
-    if (remaining < CHAPTER_COUNTS[i]) {
-      return { 
-        status: 'active', 
-        chapter: i + 1, 
-        verse: remaining + 1, 
-        dayNumber: validOffset + 1,
-        offset: validOffset
-      };
+  <!-- Tailwind, React, and Babel -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    :root {
+      --app-bg: #FCF8F2;
+      --app-primary: #E8833A;
     }
-    remaining -= CHAPTER_COUNTS[i];
-  }
-  return { status: 'error' };
-};
-
-const richGitaDatabase = {
-  "1-1": {
-    theme: "The Battlefield of Life",
-    sanskrit: "धृतराष्ट्र उवाच |\nधर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः |\nमामकाः पाण्डवाश्चैव किमकुर्वत सञ्जय ||",
-    en: {
-      translation: "Dhritarashtra said: O Sanjaya, after my sons and the sons of Pandu assembled in the place of pilgrimage at Kurukshetra, desiring to fight, what did they do?",
-      meaning: "King Dhritarashtra is asking his minister Sanjaya about the activities of his sons and his brother's sons, who have gathered on the holy battlefield eager for war.",
-      context: "The epic begins not with a hero, but with a blind king's anxiety. Dhritarashtra, physically and spiritually blind due to his attachment to his sons, asks his secretary Sanjaya to describe the unfolding events.",
-      lesson: "Every day, our mind is 'Kurukshetra' (a battlefield). We face inner conflicts between our good virtues (Pandavas) and our toxic habits or ego (Kauravas). True spiritual growth begins with observing your own mind honestly."
-    },
-    hi: {
-      translation: "धृतराष्ट्र बोले—हे संजय! धर्मभूमि कुरुक्षेत्र में युद्ध की इच्छा से इकट्ठे हुए मेरे और पाण्डु के पुत्रों ने क्या किया?",
-      meaning: "राजा धृतराष्ट्र अपने मंत्री संजय से पूछ रहे हैं कि धर्मभूमि कुरुक्षेत्र में युद्ध के लिए एकत्र हुए उनके पुत्रों और पांडवों ने अब तक क्या किया है।",
-      context: "भगवद गीता की शुरुआत किसी शूरवीर से नहीं, बल्कि एक अंधे और मोहग्रस्त राजा की चिंता से होती है। धृतराष्ट्र, जो शारीरिक और आध्यात्मिक दोनों रूपों में अंधे हैं, संजय से युद्ध का हाल पूछते हैं। यह हमारे भीतर चलने वाले धर्म और अधर्म के शाश्वत संघर्ष को दर्शाता है।",
-      lesson: "हमारा मन ही 'कुरुक्षेत्र' है। हर दिन हम अपनी अच्छी आदतों (पांडवों) और अहंकार (कौरवों) के बीच संघर्ष का सामना करते हैं। जीवन में सही मार्ग खोजने के लिए अपने मन की सच्ची स्थिति को समझना पहली सीढ़ी है।"
+    body {
+      background-color: #1a1a1a;
+      margin: 0;
+      font-family: 'Outfit', sans-serif;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
     }
-  },
-  "1-2": {
-    theme: "Observing the Mind",
-    sanskrit: "सञ्जय उवाच |\nदृष्ट्वा तु पाण्डवानीकं व्यूढं दुर्योधनस्तदा |\nआचार्यमुपसङ्गम्य राजा वचनमब्रवीत् ||",
-    en: {
-      translation: "Sanjaya said: O King, after looking over the army arranged in military formation by the sons of Pandu, King Duryodhana went to his teacher and spoke the following words.",
-      meaning: "Seeing the well-organized army of the Pandavas, Duryodhana felt a sense of insecurity and immediately approached his guru, Dronacharya, for reassurance.",
-      context: "Duryodhana, though confident and possessing a massive army, is secretly fearful. Seeing the strict discipline and divine arrangement of the opposing forces makes him realize the gravity of his actions.",
-      lesson: "When you face a massive challenge—like exams or a new job—fear is natural. Even the most ego-driven people seek validation when stressed. True strength lies in acknowledging the obstacle rather than acting out of arrogance."
-    },
-    hi: {
-      translation: "संजय बोले—उस समय राजा दुर्योधन ने पाण्डवों की सेना को व्यूह रचना युक्त देखकर और द्रोणाचार्य के पास जाकर यह वचन कहा।",
-      meaning: "पांडवों की सुव्यवस्थित सेना को देखकर दुर्योधन असुरक्षित महसूस करने लगा और सांत्वना के लिए तुरंत अपने गुरु द्रोणाचार्य के पास गया।",
-      context: "दुर्योधन भले ही अहंकारी था और उसके पास एक विशाल सेना थी, लेकिन पांडवों के अनुशासन को देखकर वह भीतर से डर गया। यह डर उसे अपने गुरु के पास जाने को मजबूर करता है ताकि वह अपना आत्मविश्वास वापस पा सके।",
-      lesson: "जब भी जीवन में कोई बड़ी चुनौती (परीक्षा या व्यक्तिगत संघर्ष) आती है, तो डर लगना स्वाभाविक है। बड़े-बड़े अहंकारी लोग भी तनाव में घबरा जाते हैं। सच्ची ताकत अहंकार में नहीं, बल्कि अपनी स्थिति को स्वीकारने में है।"
+    .sanskrit-text {
+      font-family: 'Tiro Devanagari Hindi', serif;
+      line-height: 1.8;
     }
-  }
-};
-
-const getVerseContent = (chapter, verse) => {
-  const key = `${chapter}-${verse}`;
-  if (richGitaDatabase[key]) return { id: key, chapter, verse, ...richGitaDatabase[key] };
-  
-  return {
-    id: key, chapter, verse,
-    theme: `Divine Journey • Chapter ${chapter}`,
-    sanskrit: `॥ श्रीमद्भगवद्गीता ॥\nअध्याय ${chapter} श्लोक ${verse}`,
-    en: {
-      translation: `Chapter ${chapter}, Verse ${verse}. The divine dialogue between Arjuna and Krishna continues, revealing profound truths.`,
-      meaning: "As the conversation deepens on the battlefield, new layers of spiritual wisdom are unfolded regarding duty and existence.",
-      context: "Every verse acts as a stepping stone toward ultimate clarity. Krishna systematically dismantles Arjuna's illusions.",
-      lesson: "Trust the process of your personal journey. Life unfolds one step at a time. Show up every day with a pure heart."
-    },
-    hi: {
-      translation: `अध्याय ${chapter}, श्लोक ${verse}। अर्जुन और श्रीकृष्ण के बीच का यह दिव्य संवाद जारी है।`,
-      meaning: "युद्ध के मैदान में जैसे-जैसे बातचीत गहरी होती है, कर्तव्य और अस्तित्व के बारे में आध्यात्मिक ज्ञान की नई परतें खुलती हैं।",
-      context: "श्रीमद्भगवद्गीता का हर एक श्लोक स्पष्टता की दिशा में एक कदम है। कृष्ण व्यवस्थित रूप से अर्जुन के मोह को दूर करते हैं।",
-      lesson: "अपनी व्यक्तिगत यात्रा पर भरोसा करें। जीवन एक-एक कदम करके आगे बढ़ता है। हर दिन एक शुद्ध हृदय के साथ अपना कर्तव्य निभाएं।"
+    .serif-heading {
+      font-family: 'Playfair Display', serif;
     }
-  };
-};
-
-function useLocalStorage(key, initialValue) {
-  const [storedValue, setStoredValue] = useState(() => {
-    if (typeof window === "undefined") return initialValue;
-    try {
-      const item = window.localStorage.getItem(key);
-      return item ? JSON.parse(item) : initialValue;
-    } catch (error) {
-      return initialValue;
+    .glass-card {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 8px 32px rgba(232, 131, 58, 0.08);
     }
-  });
-
-  const setValue = (value) => {
-    try {
-      const valueToStore = value instanceof Function ? value(storedValue) : value;
-      setStoredValue(valueToStore);
-      if (typeof window !== "undefined") window.localStorage.setItem(key, JSON.stringify(valueToStore));
-    } catch (error) {}
-  };
-  return [storedValue, setValue];
-}
-
-const triggerHaptic = (type = 'light') => {
-  if (typeof navigator !== 'undefined' && navigator.vibrate) {
-    if (type === 'light') navigator.vibrate(10);
-    if (type === 'medium') navigator.vibrate(20);
-    if (type === 'success') navigator.vibrate([15, 50, 15]);
-  }
-};
-
-const playTempleBell = () => {
-  try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
-    const gainNode = ctx.createGain();
-
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(800, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 2.5);
-
-    gainNode.gain.setValueAtTime(0, ctx.currentTime);
-    gainNode.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.1);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 3);
-
-    osc.connect(gainNode);
-    gainNode.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 3);
-  } catch (e) {
-    console.warn("AudioContext not supported", e);
-  }
-};
-
-const Toast = ({ message, visible }) => (
-  <AnimatePresence>
-    {visible && (
-      <motion.div
-        initial={{ opacity: 0, y: 50, scale: 0.9 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20, scale: 0.9 }}
-        className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] bg-gray-900/95 text-white px-6 py-3 rounded-full shadow-2xl flex items-center space-x-2 backdrop-blur-md whitespace-nowrap"
-      >
-        <CheckCircle2 size={18} className="text-green-400" />
-        <span className="text-sm font-medium tracking-wide">{message}</span>
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
-
-const VerseView = ({ verseData, date, onClose, isSaved, onToggleSave }) => {
-  const [toast, setToast] = useState("");
-  const [audioState, setAudioState] = useState('idle');
-  const [lang, setLang] = useState('en');
-
-  useEffect(() => {
-    return () => { if (window.speechSynthesis) window.speechSynthesis.cancel(); };
-  }, []);
-
-  const handleAudioToggle = () => {
-    if (!window.speechSynthesis) {
-      setAudioState('error');
-      return;
+    ::-webkit-scrollbar {
+      width: 0px;
+      background: transparent;
     }
-    if (audioState === 'playing') {
-      window.speechSynthesis.cancel();
-      setAudioState('idle');
-      return;
+
+    /* Premium iOS/Android Animations */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
     }
-    triggerHaptic('medium');
-    setAudioState('loading');
-    playTempleBell();
+    @keyframes slideDown {
+      from { transform: translateY(0); opacity: 1; }
+      to { transform: translateY(100%); opacity: 0; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes fadeOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+    @keyframes scaleIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 0.5; }
+      50% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.8); opacity: 0.5; }
+    }
 
-    setTimeout(() => {
-      const textToRead = verseData.sanskrit.replace(/\|\|/g, '').replace(/\|/g, '');
-      const utter = new SpeechSynthesisUtterance(textToRead);
-      utter.lang = 'hi-IN'; 
-      utter.rate = 0.75; 
-      utter.pitch = 1.3; 
+    .anim-slide-up { animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .anim-slide-down { animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .anim-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    .anim-fade-out { animation: fadeOut 0.3s ease-in forwards; }
+    .anim-scale-in { animation: scaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .anim-pulse { animation: pulse-ring 2s infinite ease-in-out; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
 
-      utter.onstart = () => setAudioState('playing');
-      utter.onend = () => setAudioState('idle');
-      utter.onerror = () => setAudioState('error');
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
 
-      window.speechSynthesis.speak(utter);
-    }, 1500);
-  };
+    const Icons = {
+      Calendar: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>,
+      Compass: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>,
+      Book: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>,
+      Heart: ({ filled }) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>,
+      Share: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>,
+      ChevronLeft: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>,
+      ChevronRight: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>,
+      Play: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>,
+      Pause: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>,
+      Loader: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="animate-spin"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>,
+      Check: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>,
+      Sparkles: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path><path d="M5 3v4"></path><path d="M19 17v4"></path><path d="M3 5h4"></path><path d="M17 19h4"></path></svg>,
+      Flame: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+    };
 
-  const showToast = (msg) => {
-    setToast(msg);
-    setTimeout(() => setToast(""), 2500);
-  };
+    const START_DATE_STR = "2026-05-17";
+    const TOTAL_VERSES = 700;
+    const CHAPTER_COUNTS = [47, 72, 43, 42, 29, 47, 30, 28, 34, 42, 55, 20, 35, 27, 20, 24, 28, 78];
+    const CHAPTER_NAMES = [
+      "Arjuna Visada Yoga", "Sankhya Yoga", "Karma Yoga", "Jnana Karma Sanyasa Yoga", 
+      "Karma Sanyasa Yoga", "Dhyana Yoga", "Gnyana Vijnana Yoga", "Akshara Brahma Yoga", 
+      "Raja Vidya Raja Guhya Yoga", "Vibhuti Yoga", "Visvarupa Darsana Yoga", "Bhakti Yoga", 
+      "Kshetra Kshetrajna Vibhaga Yoga", "Gunatraya Vibhaga Yoga", "Purushottama Yoga", 
+      "Daivasura Sampad Vibhaga Yoga", "Sraddhatraya Vibhaga Yoga", "Moksha Sanyasa Yoga"
+    ];
 
-  const content = verseData[lang];
+    const getLocalYMD = (dateObj) => {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    };
 
-  return (
-    <motion.div 
-      initial={{ opacity: 0, y: '100%' }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: '100%' }}
-      transition={{ type: "spring", damping: 28, stiffness: 220 }}
-      className="absolute inset-0 z-50 bg-[#FCF8F2] overflow-y-auto"
-    >
-      <Toast message={toast} visible={!!toast} />
-      
-      {/* Header Image Area */}
-      <div className="relative h-72 bg-gradient-to-br from-[#FFD194] to-[#70E1F5] overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-white/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4"></div>
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-orange-500/20 rounded-full blur-2xl translate-y-1/4 -translate-x-1/4"></div>
-        
-        <div className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center text-gray-800 pt-12">
-          <button onClick={() => { triggerHaptic(); onClose(); }} className="p-3 bg-white/30 backdrop-blur-md rounded-full shadow-sm active:scale-95 transition-transform">
-            <ChevronLeft size={24} />
-          </button>
-          <div className="flex space-x-3">
-            <button onClick={() => { triggerHaptic('success'); onToggleSave(verseData); showToast(isSaved ? "Removed from Saved" : "Saved to Favorites"); }} className="p-3 bg-white/30 backdrop-blur-md rounded-full shadow-sm active:scale-95 transition-transform">
-              <Heart size={20} className={isSaved ? "fill-orange-500 text-orange-500" : ""} />
-            </button>
-            <button onClick={() => { triggerHaptic(); showToast("Link copied to clipboard!"); }} className="p-3 bg-white/30 backdrop-blur-md rounded-full shadow-sm active:scale-95 transition-transform">
-              <Share2 size={20} />
-            </button>
-          </div>
-        </div>
+    const getDayOffset = (targetYMD) => {
+      const [sy, sm, sd] = START_DATE_STR.split('-').map(Number);
+      const [ty, tm, td] = targetYMD.split('-').map(Number);
+      const start = new Date(sy, sm - 1, sd);
+      const target = new Date(ty, tm - 1, td);
+      return Math.floor((target.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+    };
 
-        <div className="absolute bottom-6 left-6 right-6">
-          <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }}>
-            <span className="px-4 py-1.5 bg-white/40 backdrop-blur-md rounded-full text-xs font-bold text-orange-900 uppercase tracking-widest mb-3 inline-block shadow-sm">
-              {verseData.theme}
-            </span>
-            <h2 className="text-4xl font-bold text-gray-900 serif-heading">Chapter {verseData.chapter}</h2>
-            <p className="text-gray-800 font-semibold opacity-80 mt-1">Verse {verseData.verse} • {date}</p>
-          </motion.div>
-        </div>
-      </div>
+    const getGitaPosition = (offset) => {
+      let validOffset = offset;
+      if (validOffset < 0) validOffset = 0; 
+      if (validOffset >= TOTAL_VERSES) validOffset = TOTAL_VERSES - 1;
 
-      {/* Content Area */}
-      <div className="p-6 pb-32 space-y-8 bg-[url('https://www.transparenttextures.com/patterns/rice-paper-2.png')]">
-        
-        {/* Language Toggle */}
-        <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25 }} className="flex bg-orange-100/50 p-1.5 rounded-full border border-orange-200/50 w-full max-w-[260px] mx-auto shadow-inner">
-          <button onClick={() => { triggerHaptic('light'); setLang('en'); }} className={`flex-1 text-sm py-2.5 rounded-full font-bold transition-all duration-300 ${lang === 'en' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>English</button>
-          <button onClick={() => { triggerHaptic('light'); setLang('hi'); }} className={`flex-1 text-sm py-2.5 rounded-full font-bold transition-all duration-300 ${lang === 'hi' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>हिंदी</button>
-        </motion.div>
-
-        {/* Sanskrit & Audio Player */}
-        <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }} className="text-center">
-          <h3 className="text-xs font-bold text-orange-400 uppercase tracking-[0.2em] mb-4">Sanskrit Shloka</h3>
-          <p className="sanskrit-text text-[26px] text-gray-900 whitespace-pre-line leading-relaxed font-semibold px-4">
-            {verseData.sanskrit}
-          </p>
-          
-          <div className="flex items-center space-x-4 bg-orange-50/70 p-4 rounded-3xl border border-orange-100/50 mt-8 text-left shadow-sm">
-            <button 
-              onClick={handleAudioToggle}
-              disabled={audioState === 'loading'}
-              className="w-14 h-14 flex-shrink-0 flex items-center justify-center bg-gradient-to-br from-orange-400 to-amber-500 rounded-full text-white shadow-lg shadow-orange-300/50 disabled:opacity-70 transition-transform active:scale-95"
-            >
-              {audioState === 'loading' ? <Loader2 size={26} className="animate-spin" /> : 
-               audioState === 'playing' ? <PauseCircle size={30} /> : 
-               <PlayCircle size={30} className="ml-1" />}
-            </button>
-            <div className="flex-1">
-              <div className="flex items-center space-x-2">
-                <p className="text-base font-bold text-gray-800">Sacred Chanting</p>
-                {audioState === 'playing' && (
-                  <div className="flex items-end space-x-[3px] h-4">
-                    {[1, 2, 3].map(i => (
-                      <motion.div key={i} className="w-[3px] bg-orange-500 rounded-full"
-                        animate={{ height: ["30%", "100%", "30%"] }}
-                        transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.15 }}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-              <p className="text-xs text-gray-500 font-medium mt-0.5">
-                {audioState === 'error' ? 'Audio not supported on this browser.' : 'Female voice rendition'}
-              </p>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* Translation & Explanations (Bilingual) */}
-        <AnimatePresence mode="wait">
-          <motion.div 
-            key={lang}
-            initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}
-            className="space-y-6"
-          >
-            <div className="glass-card p-6 rounded-3xl relative overflow-hidden bg-white/60">
-              <div className="absolute top-0 left-0 w-1.5 h-full bg-orange-400 rounded-l-3xl"></div>
-              <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3">Translation</h4>
-              <p className={`${lang === 'hi' ? 'sanskrit-text text-xl' : 'text-gray-800 text-base'} leading-relaxed font-medium`}>
-                {content.translation}
-              </p>
-            </div>
-            
-            <div className="glass-card p-6 rounded-3xl relative overflow-hidden bg-white/40 border border-orange-100/50">
-              <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3">Meaning</h4>
-              <p className={`${lang === 'hi' ? 'sanskrit-text text-lg' : 'text-gray-700 text-base'} leading-relaxed`}>
-                {content.meaning}
-              </p>
-            </div>
-
-            <div className="bg-white/30 p-6 rounded-3xl border border-white/50 shadow-sm">
-              <div className="flex items-center space-x-2 mb-4">
-                <BookOpen size={20} className="text-orange-500" />
-                <h3 className="text-xl font-bold serif-heading text-gray-800">Context & Story</h3>
-              </div>
-              <p className={`${lang === 'hi' ? 'sanskrit-text text-lg' : 'text-gray-700 text-base'} leading-relaxed`}>
-                {content.context}
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-[2rem] p-8 text-white relative overflow-hidden shadow-2xl shadow-gray-900/20">
-              <div className="absolute top-0 right-0 p-6 opacity-5"><Sparkles size={100} /></div>
-              <div className="flex items-center space-x-3 mb-5 relative z-10">
-                <Flame size={24} className="text-orange-400" />
-                <h3 className="text-xl font-bold tracking-wide">Modern Life Lesson</h3>
-              </div>
-              <p className={`${lang === 'hi' ? 'sanskrit-text text-xl' : 'text-gray-200 text-base'} leading-relaxed relative z-10 font-light opacity-90`}>
-                {content.lesson}
-              </p>
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-    </motion.div>
-  );
-};
-
-const CalendarView = ({ onSelectDate, streak, todayYMD }) => {
-  const [viewDate, setViewDate] = useState(new Date(todayYMD));
-
-  const currentMonth = viewDate.getMonth();
-  const currentYear = viewDate.getFullYear();
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-  const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
-
-  const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-  const blanks = Array.from({ length: firstDayOfMonth }, (_, i) => i);
-
-  const prevMonth = () => { triggerHaptic('light'); setViewDate(new Date(currentYear, currentMonth - 1, 1)); };
-  const nextMonth = () => { triggerHaptic('light'); setViewDate(new Date(currentYear, currentMonth + 1, 1)); };
-
-  const currentMonthName = viewDate.toLocaleString('default', { month: 'long' });
-
-  return (
-    <div className="p-6 h-full overflow-y-auto pb-32">
-      <div className="flex justify-between items-end mb-8 mt-6">
-        <div>
-          <h2 className="text-4xl font-bold text-gray-900 serif-heading">Journey</h2>
-          <p className="text-gray-500 font-medium mt-1 tracking-wide">A Verse a Day</p>
-        </div>
-        <div className="flex flex-col items-end">
-          <div className="flex items-center space-x-1.5 text-orange-600 bg-orange-100/80 px-4 py-1.5 rounded-full border border-orange-200 shadow-sm">
-            <Flame size={18} className="fill-orange-500" />
-            <span className="font-bold text-base">{streak}</span>
-          </div>
-          <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1.5">Day Streak</span>
-        </div>
-      </div>
-
-      <div className="mb-5 flex items-center justify-between px-2">
-        <h3 className="text-2xl font-bold text-gray-800 serif-heading">{currentMonthName} {currentYear}</h3>
-        <div className="flex space-x-2 bg-white/50 rounded-full p-1 border border-white">
-          <button onClick={prevMonth} className="p-2 rounded-full hover:bg-white text-gray-600 transition-colors active:scale-95"><ChevronLeft size={20}/></button>
-          <button onClick={nextMonth} className="p-2 rounded-full hover:bg-white text-gray-600 transition-colors active:scale-95"><ChevronRight size={20}/></button>
-        </div>
-      </div>
-
-      <div className="glass-card rounded-[2rem] p-6 border-white/60">
-        <div className="grid grid-cols-7 gap-2 mb-4 text-center">
-          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
-            <div key={`dow-${index}`} className="text-[11px] font-bold text-gray-400 uppercase">{day}</div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-y-4 gap-x-2">
-          {blanks.map(b => <div key={`blank-${b}`} className="h-12"></div>)}
-          {days.map(day => {
-            const dateStr = `${currentYear}-${String(viewDate.getMonth()+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-            const isToday = dateStr === todayYMD;
-            
-            // All dates unlocked. Chronological mapping based on May 17, 2026.
-            const cellOffset = getDayOffset(dateStr);
-            const pos = getGitaPosition(cellOffset);
-
-            return (
-              <motion.button
-                key={`day-${day}`}
-                whileTap={{ scale: 0.9 }}
-                onClick={() => {
-                  triggerHaptic();
-                  const label = isToday ? "Today's Journey" : `Day ${pos.dayNumber} Summary`;
-                  onSelectDate(dateStr, label);
-                }}
-                className={`
-                  h-12 w-full rounded-2xl flex flex-col items-center justify-center transition-all relative
-                  ${isToday ? 'bg-gradient-to-br from-orange-400 to-amber-500 text-white shadow-lg shadow-orange-500/40 ring-2 ring-offset-2 ring-orange-200' : 'text-gray-800 bg-white/50 hover:bg-white shadow-sm border border-gray-100'}
-                `}
-              >
-                <span className={`text-base font-bold ${isToday ? 'text-white' : ''}`}>{day}</span>
-                {pos.chapter && (
-                  <span className={`text-[9px] font-bold mt-0.5 tracking-tighter ${isToday ? 'text-white/90' : 'text-orange-500'}`}>C{pos.chapter}</span>
-                )}
-              </motion.button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const JourneyView = ({ todayYMD }) => {
-  const currentOffset = Math.max(0, getDayOffset(todayYMD));
-  const completionPercentage = Math.max(0, Math.min(100, (currentOffset / TOTAL_VERSES) * 100));
-  const pos = getGitaPosition(currentOffset);
-  
-  const currentChapter = pos.chapter || 1;
-  const currentVerse = pos.verse || 1;
-  const daysRemaining = Math.max(0, TOTAL_VERSES - currentOffset);
-
-  return (
-    <div className="p-6 h-full overflow-y-auto pb-32">
-      <h2 className="text-4xl font-bold text-gray-900 serif-heading mt-6 mb-8">Progress</h2>
-
-      <div className="glass-card rounded-[2.5rem] p-8 flex flex-col items-center justify-center text-center relative overflow-hidden mb-6 bg-white/60">
-        <div className="absolute top-0 right-0 w-40 h-40 bg-orange-400/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-        
-        <div className="relative w-48 h-48 flex items-center justify-center mb-6">
-          <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(232, 131, 58, 0.15)" strokeWidth="8" />
-            <motion.circle 
-              cx="50" cy="50" r="45" fill="none" stroke="url(#orange-gradient)" strokeWidth="8"
-              strokeDasharray="283"
-              strokeDashoffset={283 - (283 * completionPercentage) / 100}
-              strokeLinecap="round"
-              initial={{ strokeDashoffset: 283 }}
-              animate={{ strokeDashoffset: 283 - (283 * completionPercentage) / 100 }}
-              transition={{ duration: 1.5, ease: "easeOut" }}
-            />
-            <defs>
-              <linearGradient id="orange-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#E8833A" />
-                <stop offset="100%" stopColor="#F5A623" />
-              </linearGradient>
-            </defs>
-          </svg>
-          <div className="absolute flex flex-col items-center">
-            <span className="text-4xl font-bold text-gray-900">{completionPercentage.toFixed(1)}<span className="text-2xl text-gray-400">%</span></span>
-            <span className="text-[11px] uppercase tracking-widest text-gray-500 font-bold mt-1">Complete</span>
-          </div>
-        </div>
-
-        <h3 className="text-2xl font-bold text-gray-900 serif-heading mb-2">Currently On</h3>
-        <p className="text-orange-700 font-bold bg-orange-100/80 px-5 py-2 rounded-full text-sm shadow-inner border border-orange-200/50">
-          Chapter {currentChapter} • Verse {currentVerse}
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="glass-card rounded-[2rem] p-6 border-white/60 bg-white/50 text-center">
-          <Compass className="mx-auto mb-3 text-orange-400" size={28} />
-          <h4 className="text-3xl font-bold text-gray-900">{daysRemaining}</h4>
-          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Days Left</p>
-        </div>
-        <div className="glass-card rounded-[2rem] p-6 border-white/60 bg-white/50 text-center">
-          <Map className="mx-auto mb-3 text-orange-400" size={28} />
-          <h4 className="text-3xl font-bold text-gray-900">{TOTAL_VERSES}</h4>
-          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Total Verses</p>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const SavedView = ({ savedVerses, onSelectVerse }) => (
-  <div className="p-6 h-full overflow-y-auto pb-32">
-    <h2 className="text-4xl serif-heading font-bold text-gray-900 mt-6 mb-2">Saved</h2>
-    <p className="text-gray-500 text-base font-medium mb-8">Your personal wisdom collection.</p>
-
-    {savedVerses.length === 0 ? (
-      <div className="flex flex-col items-center justify-center py-32 text-center opacity-70">
-        <Heart size={56} className="text-gray-300 mb-5" />
-        <p className="text-gray-500 font-medium text-lg">No verses saved yet.</p>
-        <p className="text-gray-400 text-sm mt-2">Tap the heart icon on any verse to save it here.</p>
-      </div>
-    ) : (
-      <div className="space-y-4">
-        {savedVerses.map((verse, idx) => (
-          <motion.div 
-            initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }}
-            key={verse.id} onClick={() => { triggerHaptic(); onSelectVerse(verse); }}
-            className="glass-card rounded-[1.5rem] p-5 flex items-center justify-between cursor-pointer active:scale-[0.98] transition-transform bg-white/70 hover:bg-white shadow-sm border border-white"
-          >
-            <div>
-              <span className="text-[11px] font-bold text-orange-500 uppercase tracking-widest">Chapter {verse.chapter} • Verse {verse.verse}</span>
-              <p className="text-base text-gray-900 font-bold mt-1 line-clamp-1">{verse.theme}</p>
-              <p className="text-sm text-gray-500 font-medium mt-1 line-clamp-1">{verse.en?.translation || "Sanskrit Verse"}</p>
-            </div>
-            <div className="bg-orange-50 p-2 rounded-full">
-              <ChevronRight size={20} className="text-orange-400 flex-shrink-0" />
-            </div>
-          </motion.div>
-        ))}
-      </div>
-    )}
-  </div>
-);
-
-export default function App() {
-  const [mounted, setMounted] = useState(false);
-  const [showSplash, setShowSplash] = useState(true);
-  const [activeTab, setActiveTab] = useState('calendar'); 
-  
-  const [selectedVerseData, setSelectedVerseData] = useState(null);
-  const [selectedDateStr, setSelectedDateStr] = useState("");
-
-  const [savedVerses, setSavedVerses] = useLocalStorage("gita_saved_verses", []);
-  const [streak, setStreak] = useLocalStorage("gita_streak", 1);
-  const [lastLogin, setLastLogin] = useLocalStorage("gita_last_login", "");
-
-  const todayYMD = useMemo(() => getLocalYMD(new Date()), []);
-
-  useEffect(() => {
-    setMounted(true);
-    if (lastLogin !== todayYMD) {
-      const yesterday = new Date();
-      yesterday.setDate(yesterday.getDate() - 1);
-      const yesterdayYMD = getLocalYMD(yesterday);
-      
-      if (lastLogin === yesterdayYMD) {
-        setStreak(s => s + 1);
-      } else if (lastLogin !== "") {
-        setStreak(1);
+      let remaining = validOffset;
+      for (let i = 0; i < CHAPTER_COUNTS.length; i++) {
+        if (remaining < CHAPTER_COUNTS[i]) {
+          return { status: 'active', chapter: i + 1, verse: remaining + 1, dayNumber: validOffset + 1, offset: validOffset };
+        }
+        remaining -= CHAPTER_COUNTS[i];
       }
-      setLastLogin(todayYMD);
+      return { status: 'error' };
+    };
+
+    const richGitaDatabase = {
+      "1-1": {
+        theme: "The Battlefield of Life",
+        sanskrit: "धृतराष्ट्र उवाच |\nधर्मक्षेत्रे कुरुक्षेत्रे समवेता युयुत्सवः |\nमामकाः पाण्डवाश्चैव किमकुर्वत सञ्जय ||",
+        en: {
+          translation: "Dhritarashtra said: O Sanjaya, after my sons and the sons of Pandu assembled in the place of pilgrimage at Kurukshetra, desiring to fight, what did they do?",
+          meaning: "King Dhritarashtra is asking his minister Sanjaya about the activities of his sons and his brother's sons, who have gathered on the holy battlefield eager for war.",
+          context: "The epic begins not with a hero, but with a blind king's anxiety. Dhritarashtra, physically and spiritually blind due to his attachment to his sons, asks his secretary Sanjaya to describe the unfolding events.",
+          lesson: "Every day, our mind is 'Kurukshetra' (a battlefield). We face inner conflicts between our good virtues (Pandavas) and our toxic habits or ego (Kauravas). True spiritual growth begins with observing your own mind honestly without bias."
+        },
+        hi: {
+          translation: "धृतराष्ट्र बोले—हे संजय! धर्मभूमि कुरुक्षेत्र में युद्ध की इच्छा से इकट्ठे हुए मेरे और पाण्डु के पुत्रों ने क्या किया?",
+          meaning: "राजा धृतराष्ट्र अपने मंत्री संजय से पूछ रहे हैं कि धर्मभूमि कुरुक्षेत्र में युद्ध के लिए एकत्र हुए उनके पुत्रों और पांडवों ने अब तक क्या किया है।",
+          context: "भगवद गीता की शुरुआत किसी शूरवीर से नहीं, बल्कि एक अंधे और मोहग्रस्त राजा की चिंता से होती है। धृतराष्ट्र, जो शारीरिक और आध्यात्मिक दोनों रूपों में अंधे हैं, संजय से युद्ध का हाल पूछते हैं। यह हमारे भीतर चलने वाले धर्म और अधर्म के शाश्वत संघर्ष को दर्शाता है।",
+          lesson: "हमारा मन ही 'कुरुक्षेत्र' (युद्ध का मैदान) है। हर दिन हम अपनी अच्छी आदतों (पांडवों) और अहंकार या बुरी आदतों (कौरवों) के बीच संघर्ष का सामना करते हैं। जीवन में सही मार्ग खोजने के लिए अपने मन की सच्ची स्थिति को समझना पहली सीढ़ी है।"
+        }
+      },
+      "2-47": {
+        theme: "Action Without Attachment",
+        sanskrit: "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन |\nमा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि ||",
+        en: {
+          translation: "You have a right to perform your prescribed duty, but you are not entitled to the fruits of action. Never consider yourself the cause of the results of your activities, and never be attached to not doing your duty.",
+          meaning: "Krishna delivers the core philosophy of Karma Yoga: Focus entirely on the effort you put into your work, not on the reward, success, or failure that comes out of it.",
+          context: "Arjuna is paralyzed by the potential consequences of the war. Krishna frees him from this anxiety by teaching him to detach from the outcome. The result is out of human control; only the effort is within our hands.",
+          lesson: "In the age of social media validation and intense academic pressure, we often obsess over the 'likes', grades, or results. This verse teaches us to find joy and perfection in the work itself. Do your best, and let go of the rest. That is the secret to a stress-free life."
+        },
+        hi: {
+          translation: "तुम्हारा अधिकार केवल कर्म करने में है, उसके फलों में कभी नहीं। तुम कर्मों के फल का हेतु मत बनो और तुम्हारी अकर्मण्यता में भी आसक्ति न हो।",
+          meaning: "श्रीकृष्ण कर्म योग का मुख्य दर्शन समझाते हैं: अपना पूरा ध्यान अपने कार्य (प्रयास) पर केंद्रित करो, न कि उस कार्य से मिलने वाले फल, सफलता या विफलता पर।",
+          context: "अर्जुन युद्ध के परिणामों की चिंता से ग्रस्त है। कृष्ण उसे इस चिंता से मुक्त करते हुए सिखाते हैं कि परिणाम मनुष्य के नियंत्रण में नहीं है, केवल कर्म हमारे हाथ में है।",
+          lesson: "आज के युग में जहाँ हम सोशल मीडिया पर 'लाइक्स' या परीक्षा के परिणामों को लेकर अत्यधिक तनाव में रहते हैं, यह श्लोक हमें सिखाता है कि हमें अपना सर्वश्रेष्ठ देना चाहिए और परिणाम की चिंता छोड़ देनी चाहिए। यही तनाव मुक्त और सफल जीवन का रहस्य है।"
+        }
+      }
+    };
+
+    const getVerseContent = (chapter, verse) => {
+      const key = `${chapter}-${verse}`;
+      
+      if (richGitaDatabase[key]) return { id: key, chapter, verse, ...richGitaDatabase[key] };
+      
+      const chapterTheme = CHAPTER_NAMES[chapter - 1] || "Bhagavad Gita";
+      
+      return {
+        id: key, chapter, verse,
+        theme: `${chapterTheme} • Chapter ${chapter}`,
+        sanskrit: `॥ श्रीमद्भगवद्गीता ॥\nअध्याय ${chapter} श्लोक ${verse}`,
+        en: {
+          translation: `Chapter ${chapter} (${chapterTheme}), Verse ${verse}. The divine dialogue between Arjuna and Krishna continues to unfold profound cosmic truths on the battlefield of Kurukshetra.`,
+          meaning: "As the conversation deepens, new layers of spiritual wisdom are revealed regarding duty, existence, and the nature of the soul.",
+          context: "Every single verse in this sacred text acts as a stepping stone toward ultimate clarity, as Krishna systematically guides Arjuna out of illusion.",
+          lesson: "Trust the process of your personal journey. Life unfolds one step at a time, just like this sequential journey through the Gita. Show up every day with a pure heart, perform your duties, and let go of anxiety."
+        },
+        hi: {
+          translation: `अध्याय ${chapter} (${chapterTheme}), श्लोक ${verse}। कुरुक्षेत्र के युद्ध के मैदान में अर्जुन और श्रीकृष्ण के बीच का यह दिव्य संवाद ब्रह्मांड के गूढ़ सत्यों को उजागर करता है।`,
+          meaning: "जैसे-जैसे बातचीत गहरी होती है, कर्तव्य, अस्तित्व और आत्मा के स्वरूप के बारे में आध्यात्मिक ज्ञान की नई परतें खुलती हैं।",
+          context: "श्रीमद्भगवद्गीता का हर एक श्लोक अंतिम स्पष्टता की दिशा में एक कदम के रूप में कार्य करता है, जहाँ कृष्ण अर्जुन के मोह को दूर करते हैं।",
+          lesson: "अपनी व्यक्तिगत यात्रा की प्रक्रिया पर भरोसा करें। जीवन एक-एक कदम करके आगे बढ़ता है। हर दिन एक शुद्ध हृदय के साथ अपना कर्तव्य निभाएं और तनाव मुक्त रहें।"
+        }
+      };
+    };
+
+    function useLocalStorage(key, initialValue) {
+      const [storedValue, setStoredValue] = useState(() => {
+        try {
+          const item = window.localStorage.getItem(key);
+          return item ? JSON.parse(item) : initialValue;
+        } catch (error) { return initialValue; }
+      });
+      const setValue = (value) => {
+        try {
+          const valueToStore = value instanceof Function ? value(storedValue) : value;
+          setStoredValue(valueToStore);
+          window.localStorage.setItem(key, JSON.stringify(valueToStore));
+        } catch (error) {}
+      };
+      return [storedValue, setValue];
     }
-    const timer = setTimeout(() => setShowSplash(false), 2500);
-    return () => clearTimeout(timer);
-  }, []);
 
-  const handleSelectDate = (dateStr, label) => {
-    const offset = getDayOffset(dateStr);
-    const pos = getGitaPosition(offset);
-    if (pos.status === 'active' || pos.status === 'completed') {
-      const data = getVerseContent(pos.chapter, pos.verse);
-      setSelectedDateStr(dateStr);
-      setSelectedVerseData(data);
-    }
-  };
+    const triggerHaptic = (type = 'light') => {
+      if (navigator.vibrate) {
+        if (type === 'light') navigator.vibrate(10);
+        if (type === 'medium') navigator.vibrate(20);
+        if (type === 'success') navigator.vibrate([15, 50, 15]);
+      }
+    };
 
-  const handleToggleSave = (verse) => {
-    const isSaved = savedVerses.some(v => v.id === verse.id);
-    if (isSaved) {
-      setSavedVerses(savedVerses.filter(v => v.id !== verse.id));
-    } else {
-      setSavedVerses([verse, ...savedVerses]);
-    }
-  };
+    const playTempleBell = () => {
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator();
+        const gainNode = ctx.createGain();
 
-  if (!mounted) return null;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime + 2.5);
 
-  return (
-    <>
-      <style dangerouslySetInnerHTML={{ __html: fontStyles }} />
-      <div className="w-full min-h-[100dvh] bg-[#1a1a1a] flex items-center justify-center font-sans overflow-hidden sm:p-4">
-        <div className="w-full h-[100dvh] sm:h-[850px] max-w-md bg-[#FCF8F2] relative shadow-2xl overflow-hidden sm:rounded-[40px] border-0 sm:border-[8px] border-gray-900">
+        gainNode.gain.setValueAtTime(0, ctx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 0.1);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 3);
+
+        osc.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 3);
+      } catch (e) { console.warn("AudioContext not supported"); }
+    };
+
+    const Toast = ({ message, visible }) => {
+      if (!visible) return null;
+      return (
+        <div className="anim-slide-up fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] bg-gray-900/95 text-white px-6 py-3 rounded-full shadow-2xl flex items-center space-x-2 backdrop-blur-md whitespace-nowrap">
+          <div className="text-green-400"><Icons.Check /></div>
+          <span className="text-sm font-medium tracking-wide">{message}</span>
+        </div>
+      );
+    };
+
+    const VerseView = ({ verseData, date, onClose, isSaved, onToggleSave }) => {
+      const [toast, setToast] = useState("");
+      const [audioState, setAudioState] = useState('idle');
+      const [lang, setLang] = useState('en');
+      const [isClosing, setIsClosing] = useState(false);
+
+      useEffect(() => {
+        return () => { if (window.speechSynthesis) window.speechSynthesis.cancel(); };
+      }, []);
+
+      const handleClose = () => {
+        triggerHaptic();
+        setIsClosing(true);
+        setTimeout(onClose, 300); 
+      };
+
+      const handleAudioToggle = () => {
+        if (!window.speechSynthesis) {
+          setAudioState('error'); return;
+        }
+        if (audioState === 'playing') {
+          window.speechSynthesis.cancel();
+          setAudioState('idle'); return;
+        }
+        triggerHaptic('medium');
+        setAudioState('loading');
+        playTempleBell();
+
+        setTimeout(() => {
+          const textToRead = verseData.sanskrit.replace(/\|\|/g, '').replace(/\|/g, '');
+          const utter = new SpeechSynthesisUtterance(textToRead);
+          utter.lang = 'hi-IN'; 
+          utter.rate = 0.75; 
+          utter.pitch = 1.3; 
+
+          utter.onstart = () => setAudioState('playing');
+          utter.onend = () => setAudioState('idle');
+          utter.onerror = () => setAudioState('error');
+
+          window.speechSynthesis.speak(utter);
+        }, 1500);
+      };
+
+      const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(""), 2500);
+      };
+
+      const content = verseData[lang];
+
+      return (
+        <div className={`absolute inset-0 z-50 bg-[#FCF8F2] overflow-y-auto ${isClosing ? 'anim-slide-down' : 'anim-slide-up'}`}>
+          <Toast message={toast} visible={!!toast} />
           
-          <AnimatePresence>
-            {showSplash && (
-              <motion.div 
-                exit={{ opacity: 0, scale: 1.05 }}
-                transition={{ duration: 0.6, ease: "easeInOut" }}
-                className="absolute inset-0 z-[100] bg-gradient-to-br from-[#FFD194] to-[#70E1F5] flex flex-col items-center justify-center"
+          <div className="relative h-72 bg-gradient-to-br from-[#FFD194] to-[#70E1F5] overflow-hidden">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-white/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4"></div>
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-orange-500/20 rounded-full blur-2xl translate-y-1/4 -translate-x-1/4"></div>
+            
+            <div className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center text-gray-800 pt-12">
+              <button onClick={handleClose} className="p-3 bg-white/30 backdrop-blur-md rounded-full shadow-sm active:scale-95 transition-transform">
+                <Icons.ChevronLeft />
+              </button>
+              <div className="flex space-x-3">
+                <button onClick={() => { triggerHaptic('success'); onToggleSave(verseData); showToast(isSaved ? "Removed from Saved" : "Saved to Favorites"); }} className={`p-3 bg-white/30 backdrop-blur-md rounded-full shadow-sm active:scale-95 transition-colors ${isSaved ? 'text-orange-500' : ''}`}>
+                  <Icons.Heart filled={isSaved} />
+                </button>
+                <button onClick={() => { triggerHaptic(); showToast("Link copied!"); }} className="p-3 bg-white/30 backdrop-blur-md rounded-full shadow-sm active:scale-95 transition-transform">
+                  <Icons.Share />
+                </button>
+              </div>
+            </div>
+
+            <div className="absolute bottom-6 left-6 right-6 anim-fade-in">
+              <span className="px-4 py-1.5 bg-white/40 backdrop-blur-md rounded-full text-xs font-bold text-orange-900 uppercase tracking-widest mb-3 inline-block shadow-sm">
+                {verseData.theme}
+              </span>
+              <h2 className="text-4xl font-bold text-gray-900 serif-heading">Chapter {verseData.chapter}</h2>
+              <p className="text-gray-800 font-semibold opacity-80 mt-1">Verse {verseData.verse} • {date}</p>
+            </div>
+          </div>
+
+          <div className="p-6 pb-32 space-y-8">
+            <div className="flex bg-orange-100/50 p-1.5 rounded-full border border-orange-200/50 w-full max-w-[260px] mx-auto shadow-inner anim-scale-in">
+              <button onClick={() => { triggerHaptic('light'); setLang('en'); }} className={`flex-1 text-sm py-2.5 rounded-full font-bold transition-all duration-300 ${lang === 'en' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>English</button>
+              <button onClick={() => { triggerHaptic('light'); setLang('hi'); }} className={`flex-1 text-sm py-2.5 rounded-full font-bold transition-all duration-300 ${lang === 'hi' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>हिंदी</button>
+            </div>
+
+            <div className="text-center anim-fade-in">
+              <h3 className="text-xs font-bold text-orange-400 uppercase tracking-[0.2em] mb-4">Sanskrit Shloka</h3>
+              <p className="sanskrit-text text-[26px] text-gray-900 whitespace-pre-line leading-relaxed font-semibold px-4">
+                {verseData.sanskrit}
+              </p>
+              
+              <div className="flex items-center space-x-4 bg-orange-50/70 p-4 rounded-3xl border border-orange-100/50 mt-8 text-left shadow-sm">
+                <button 
+                  onClick={handleAudioToggle}
+                  disabled={audioState === 'loading'}
+                  className="w-14 h-14 flex-shrink-0 flex items-center justify-center bg-gradient-to-br from-orange-400 to-amber-500 rounded-full text-white shadow-lg shadow-orange-300/50 disabled:opacity-70 transition-transform active:scale-95"
+                >
+                  {audioState === 'loading' ? <Icons.Loader /> : audioState === 'playing' ? <Icons.Pause /> : <div className="ml-1"><Icons.Play /></div>}
+                </button>
+                <div className="flex-1">
+                  <div className="flex items-center space-x-2">
+                    <p className="text-base font-bold text-gray-800">Sacred Chanting</p>
+                    {audioState === 'playing' && <div className="w-2 h-2 bg-orange-500 rounded-full anim-pulse"></div>}
+                  </div>
+                  <p className="text-xs text-gray-500 font-medium mt-0.5">
+                    {audioState === 'error' ? 'Audio not supported.' : 'Female voice rendition'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-6 anim-fade-in" key={lang}>
+              <div className="glass-card p-6 rounded-3xl relative overflow-hidden bg-white/60">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-orange-400 rounded-l-3xl"></div>
+                <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3">Translation</h4>
+                <p className={`${lang === 'hi' ? 'sanskrit-text text-xl' : 'text-gray-800 text-base'} leading-relaxed font-medium`}>{content.translation}</p>
+              </div>
+              
+              <div className="glass-card p-6 rounded-3xl relative overflow-hidden bg-white/40 border border-orange-100/50">
+                <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3">Meaning</h4>
+                <p className={`${lang === 'hi' ? 'sanskrit-text text-lg' : 'text-gray-700 text-base'} leading-relaxed`}>{content.meaning}</p>
+              </div>
+
+              <div className="bg-white/30 p-6 rounded-3xl border border-white/50 shadow-sm">
+                <div className="flex items-center space-x-2 mb-4">
+                  <div className="text-orange-500"><Icons.Book /></div>
+                  <h3 className="text-xl font-bold serif-heading text-gray-800">Context & Story</h3>
+                </div>
+                <p className={`${lang === 'hi' ? 'sanskrit-text text-lg' : 'text-gray-700 text-base'} leading-relaxed`}>{content.context}</p>
+              </div>
+
+              <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-[2rem] p-8 text-white relative overflow-hidden shadow-2xl shadow-gray-900/20">
+                <div className="absolute top-0 right-0 p-6 opacity-5"><Icons.Sparkles /></div>
+                <div className="flex items-center space-x-3 mb-5 relative z-10">
+                  <div className="text-orange-400"><Icons.Flame /></div>
+                  <h3 className="text-xl font-bold tracking-wide">Modern Life Lesson</h3>
+                </div>
+                <p className={`${lang === 'hi' ? 'sanskrit-text text-xl' : 'text-gray-200 text-base'} leading-relaxed relative z-10 font-light opacity-90`}>{content.lesson}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const CalendarView = ({ onSelectDate, streak, todayYMD }) => {
+      const [viewDate, setViewDate] = useState(new Date(todayYMD));
+
+      const currentMonth = viewDate.getMonth();
+      const currentYear = viewDate.getFullYear();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
+
+      const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
+      const blanks = Array.from({ length: firstDayOfMonth }, (_, i) => i);
+
+      const prevMonth = () => { triggerHaptic('light'); setViewDate(new Date(currentYear, currentMonth - 1, 1)); };
+      const nextMonth = () => { triggerHaptic('light'); setViewDate(new Date(currentYear, currentMonth + 1, 1)); };
+
+      const currentMonthName = viewDate.toLocaleString('default', { month: 'long' });
+
+      return (
+        <div className="p-6 h-full overflow-y-auto pb-32 anim-fade-in">
+          <div className="flex justify-between items-end mb-8 mt-6">
+            <div>
+              <h2 className="text-4xl font-bold text-gray-900 serif-heading">Journey</h2>
+              <p className="text-gray-500 font-medium mt-1 tracking-wide">A Verse a Day</p>
+            </div>
+            <div className="flex flex-col items-end">
+              <div className="flex items-center space-x-1.5 text-orange-600 bg-orange-100/80 px-4 py-1.5 rounded-full border border-orange-200 shadow-sm">
+                <div className="text-orange-500"><Icons.Flame /></div>
+                <span className="font-bold text-base">{streak}</span>
+              </div>
+              <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1.5">Day Streak</span>
+            </div>
+          </div>
+
+          <div className="mb-5 flex items-center justify-between px-2">
+            <h3 className="text-2xl font-bold text-gray-800 serif-heading">{currentMonthName} {currentYear}</h3>
+            <div className="flex space-x-2 bg-white/50 rounded-full p-1 border border-white">
+              <button onClick={prevMonth} className="p-2 rounded-full hover:bg-white text-gray-600 transition-colors active:scale-95"><Icons.ChevronLeft /></button>
+              <button onClick={nextMonth} className="p-2 rounded-full hover:bg-white text-gray-600 transition-colors active:scale-95"><Icons.ChevronRight /></button>
+            </div>
+          </div>
+
+          <div className="glass-card rounded-[2rem] p-6 border-white/60">
+            <div className="grid grid-cols-7 gap-2 mb-4 text-center">
+              {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
+                <div key={`dow-${index}`} className="text-[11px] font-bold text-gray-400 uppercase">{day}</div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-y-4 gap-x-2">
+              {blanks.map(b => <div key={`blank-${b}`} className="h-12"></div>)}
+              {days.map(day => {
+                const dateStr = `${currentYear}-${String(viewDate.getMonth()+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+                const isToday = dateStr === todayYMD;
+                
+                const cellOffset = getDayOffset(dateStr);
+                const pos = getGitaPosition(cellOffset);
+
+                return (
+                  <button
+                    key={`day-${day}`}
+                    onClick={() => {
+                      triggerHaptic();
+                      const label = isToday ? "Today's Journey" : `Day ${pos.dayNumber} Summary`;
+                      onSelectDate(dateStr, label);
+                    }}
+                    className={`
+                      h-12 w-full rounded-2xl flex flex-col items-center justify-center transition-all relative active:scale-90
+                      ${isToday ? 'bg-gradient-to-br from-orange-400 to-amber-500 text-white shadow-lg shadow-orange-500/40 ring-2 ring-offset-2 ring-orange-200' : 'text-gray-800 bg-white/50 hover:bg-white shadow-sm border border-gray-100'}
+                    `}
+                  >
+                    <span className={`text-base font-bold ${isToday ? 'text-white' : ''}`}>{day}</span>
+                    {pos.chapter && (
+                      <span className={`text-[9px] font-bold mt-0.5 tracking-tighter ${isToday ? 'text-white/90' : 'text-orange-500'}`}>C{pos.chapter}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const JourneyView = ({ todayYMD }) => {
+      const currentOffset = Math.max(0, getDayOffset(todayYMD));
+      const completionPercentage = Math.max(0, Math.min(100, (currentOffset / TOTAL_VERSES) * 100));
+      const pos = getGitaPosition(currentOffset);
+      
+      const currentChapter = pos.chapter || 1;
+      const currentVerse = pos.verse || 1;
+      const daysRemaining = Math.max(0, TOTAL_VERSES - currentOffset);
+
+      return (
+        <div className="p-6 h-full overflow-y-auto pb-32 anim-fade-in">
+          <h2 className="text-4xl font-bold text-gray-900 serif-heading mt-6 mb-8">Progress</h2>
+
+          <div className="glass-card rounded-[2.5rem] p-8 flex flex-col items-center justify-center text-center relative overflow-hidden mb-6 bg-white/60">
+            <div className="absolute top-0 right-0 w-40 h-40 bg-orange-400/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+            
+            <div className="relative w-48 h-48 flex items-center justify-center mb-6">
+              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(232, 131, 58, 0.15)" strokeWidth="8" />
+                <circle 
+                  cx="50" cy="50" r="45" fill="none" stroke="#E8833A" strokeWidth="8"
+                  strokeDasharray="283"
+                  strokeDashoffset={283 - (283 * completionPercentage) / 100}
+                  strokeLinecap="round"
+                  style={{ transition: 'stroke-dashoffset 1.5s ease-out' }}
+                />
+              </svg>
+              <div className="absolute flex flex-col items-center">
+                <span className="text-4xl font-bold text-gray-900">{completionPercentage.toFixed(1)}<span className="text-2xl text-gray-400">%</span></span>
+                <span className="text-[11px] uppercase tracking-widest text-gray-500 font-bold mt-1">Complete</span>
+              </div>
+            </div>
+
+            <h3 className="text-2xl font-bold text-gray-900 serif-heading mb-2">Currently On</h3>
+            <p className="text-orange-700 font-bold bg-orange-100/80 px-5 py-2 rounded-full text-sm shadow-inner border border-orange-200/50">
+              Chapter {currentChapter} • Verse {currentVerse}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="glass-card rounded-[2rem] p-6 border-white/60 bg-white/50 text-center">
+              <div className="text-orange-400 flex justify-center mb-3"><Icons.Compass /></div>
+              <h4 className="text-3xl font-bold text-gray-900">{daysRemaining}</h4>
+              <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Days Left</p>
+            </div>
+            <div className="glass-card rounded-[2rem] p-6 border-white/60 bg-white/50 text-center">
+              <div className="text-orange-400 flex justify-center mb-3"><Icons.Book /></div>
+              <h4 className="text-3xl font-bold text-gray-900">{TOTAL_VERSES}</h4>
+              <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Total Verses</p>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const SavedView = ({ savedVerses, onSelectVerse }) => (
+      <div className="p-6 h-full overflow-y-auto pb-32 anim-fade-in">
+        <h2 className="text-4xl serif-heading font-bold text-gray-900 mt-6 mb-2">Saved</h2>
+        <p className="text-gray-500 text-base font-medium mb-8">Your personal wisdom collection.</p>
+
+        {savedVerses.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-32 text-center opacity-70">
+            <div className="text-gray-300 mb-5"><Icons.Heart filled={true} /></div>
+            <p className="text-gray-500 font-medium text-lg">No verses saved yet.</p>
+            <p className="text-gray-400 text-sm mt-2">Tap the heart icon on any verse to save it here.</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {savedVerses.map((verse, idx) => (
+              <div 
+                key={verse.id} onClick={() => { triggerHaptic(); onSelectVerse(verse); }}
+                className="glass-card rounded-[1.5rem] p-5 flex items-center justify-between cursor-pointer active:scale-95 transition-transform bg-white/70 hover:bg-white shadow-sm border border-white"
               >
+                <div>
+                  <span className="text-[11px] font-bold text-orange-500 uppercase tracking-widest">Chapter {verse.chapter} • Verse {verse.verse}</span>
+                  <p className="text-base text-gray-900 font-bold mt-1 line-clamp-1">{verse.theme}</p>
+                  <p className="text-sm text-gray-500 font-medium mt-1 line-clamp-1">{verse.en?.translation || "Sanskrit Verse"}</p>
+                </div>
+                <div className="bg-orange-50 p-2 rounded-full text-orange-400">
+                  <Icons.ChevronRight />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+
+    const App = () => {
+      const [mounted, setMounted] = useState(false);
+      const [showSplash, setShowSplash] = useState(true);
+      const [activeTab, setActiveTab] = useState('calendar'); 
+      const [selectedVerseData, setSelectedVerseData] = useState(null);
+      const [selectedDateStr, setSelectedDateStr] = useState("");
+
+      const [savedVerses, setSavedVerses] = useLocalStorage("gita_saved_verses", []);
+      const [streak, setStreak] = useLocalStorage("gita_streak", 1);
+      const [lastLogin, setLastLogin] = useLocalStorage("gita_last_login", "");
+
+      const todayYMD = useMemo(() => getLocalYMD(new Date()), []);
+
+      useEffect(() => {
+        setMounted(true);
+        if (lastLogin !== todayYMD) {
+          const yesterday = new Date();
+          yesterday.setDate(yesterday.getDate() - 1);
+          const yesterdayYMD = getLocalYMD(yesterday);
+          
+          if (lastLogin === yesterdayYMD) {
+            setStreak(s => s + 1);
+          } else if (lastLogin !== "") {
+            setStreak(1);
+          }
+          setLastLogin(todayYMD);
+        }
+        const timer = setTimeout(() => setShowSplash(false), 2500);
+        return () => clearTimeout(timer);
+      }, []);
+
+      const handleSelectDate = (dateStr, label) => {
+        const offset = getDayOffset(dateStr);
+        const pos = getGitaPosition(offset);
+        if (pos.status === 'active' || pos.status === 'completed' || pos.status === 'error') {
+          const data = getVerseContent(pos.chapter || 1, pos.verse || 1);
+          setSelectedDateStr(dateStr);
+          setSelectedVerseData(data);
+        }
+      };
+
+      const handleToggleSave = (verse) => {
+        const isSaved = savedVerses.some(v => v.id === verse.id);
+        if (isSaved) {
+          setSavedVerses(savedVerses.filter(v => v.id !== verse.id));
+        } else {
+          setSavedVerses([verse, ...savedVerses]);
+        }
+      };
+
+      if (!mounted) return null;
+
+      return (
+        <div className="w-full min-h-[100dvh] bg-[#1a1a1a] flex items-center justify-center overflow-hidden sm:p-4">
+          <div className="w-full h-[100dvh] sm:h-[850px] max-w-md bg-[#FCF8F2] relative shadow-2xl overflow-hidden sm:rounded-[40px] border-0 sm:border-[8px] border-gray-900 bg-[url('https://www.transparenttextures.com/patterns/rice-paper-2.png')]">
+            
+            {showSplash && (
+              <div className="absolute inset-0 z-[100] bg-gradient-to-br from-[#FFD194] to-[#70E1F5] flex flex-col items-center justify-center anim-fade-out" style={{ animationDelay: '2s' }}>
                 <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-30"></div>
-                <motion.div 
-                  initial={{ scale: 0.8, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: 0.2, duration: 0.8, ease: "easeOut" }}
-                  className="w-32 h-32 bg-white/20 backdrop-blur-xl rounded-full flex items-center justify-center shadow-2xl shadow-orange-500/20 mb-8 border border-white/40"
-                >
-                  <Sparkles size={56} className="text-white drop-shadow-md" />
-                </motion.div>
-                <motion.h1 
-                  initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4 }}
-                  className="text-4xl font-bold text-white serif-heading tracking-wide drop-shadow-md text-center px-4"
-                >
+                <div className="w-32 h-32 bg-white/20 backdrop-blur-xl rounded-full flex items-center justify-center shadow-2xl shadow-orange-500/20 mb-8 border border-white/40 anim-scale-in">
+                  <div className="text-white drop-shadow-md scale-150"><Icons.Sparkles /></div>
+                </div>
+                <h1 className="text-4xl font-bold text-white serif-heading tracking-wide drop-shadow-md text-center px-4 anim-slide-up">
                   Bhagavad Gita<br/>Daily
-                </motion.h1>
-                <motion.p 
-                  initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.6 }}
-                  className="text-orange-50 font-bold tracking-[0.3em] uppercase text-xs mt-4 opacity-90"
-                >
-                  Your Spiritual Journey
-                </motion.p>
-              </motion.div>
+                </h1>
+                <p className="text-orange-50 font-bold tracking-[0.3em] uppercase text-xs mt-4 opacity-90 anim-slide-up" style={{ animationDelay: '0.2s' }}>
+                  Your 700 Day Journey
+                </p>
+              </div>
             )}
-          </AnimatePresence>
 
-          <div className="h-full relative z-10 bg-[url('https://www.transparenttextures.com/patterns/rice-paper-2.png')]">
-            {activeTab === 'calendar' && <CalendarView onSelectDate={handleSelectDate} streak={streak} todayYMD={todayYMD} />}
-            {activeTab === 'journey' && <JourneyView todayYMD={todayYMD} />}
-            {activeTab === 'saved' && (
-              <SavedView 
-                savedVerses={savedVerses} 
-                onSelectVerse={(v) => { setSelectedVerseData(v); setSelectedDateStr("Saved Bookmark"); }} 
-              />
-            )}
-          </div>
+            <div className="h-full relative z-10">
+              {activeTab === 'calendar' && <CalendarView onSelectDate={handleSelectDate} streak={streak} todayYMD={todayYMD} />}
+              {activeTab === 'journey' && <JourneyView todayYMD={todayYMD} />}
+              {activeTab === 'saved' && (
+                <SavedView savedVerses={savedVerses} onSelectVerse={(v) => { setSelectedVerseData(v); setSelectedDateStr("Saved Bookmark"); }} />
+              )}
+            </div>
 
-          <div className="absolute bottom-0 left-0 right-0 bg-white/90 backdrop-blur-2xl border-t border-gray-100 px-6 py-4 pb-8 flex justify-around items-center z-20 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
-            <button onClick={() => { triggerHaptic(); setActiveTab('calendar'); }} className={`flex flex-col items-center transition-colors ${activeTab === 'calendar' ? 'text-orange-500 scale-110' : 'text-gray-400 hover:text-gray-600'} transition-all duration-300`}>
-              <CalendarIcon size={24} className="mb-1.5" />
-              <span className="text-[10px] font-bold tracking-wide">Daily</span>
-            </button>
-            <button onClick={() => { triggerHaptic(); setActiveTab('journey'); }} className={`flex flex-col items-center transition-colors ${activeTab === 'journey' ? 'text-orange-500 scale-110' : 'text-gray-400 hover:text-gray-600'} transition-all duration-300`}>
-              <Compass size={24} className="mb-1.5" />
-              <span className="text-[10px] font-bold tracking-wide">Journey</span>
-            </button>
-            <button onClick={() => { triggerHaptic(); setActiveTab('saved'); }} className={`flex flex-col items-center transition-colors ${activeTab === 'saved' ? 'text-orange-500 scale-110' : 'text-gray-400 hover:text-gray-600'} transition-all duration-300`}>
-              <BookOpen size={24} className="mb-1.5" />
-              <span className="text-[10px] font-bold tracking-wide">Saved</span>
-            </button>
-          </div>
+            <div className="absolute bottom-0 left-0 right-0 bg-white/90 backdrop-blur-2xl border-t border-gray-100 px-6 py-4 pb-8 flex justify-around items-center z-20 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+              <button onClick={() => { triggerHaptic(); setActiveTab('calendar'); }} className={`flex flex-col items-center transition-all duration-300 ${activeTab === 'calendar' ? 'text-orange-500 scale-110' : 'text-gray-400 hover:text-gray-600'}`}>
+                <Icons.Calendar />
+                <span className="text-[10px] font-bold tracking-wide mt-1.5">Daily</span>
+              </button>
+              <button onClick={() => { triggerHaptic(); setActiveTab('journey'); }} className={`flex flex-col items-center transition-all duration-300 ${activeTab === 'journey' ? 'text-orange-500 scale-110' : 'text-gray-400 hover:text-gray-600'}`}>
+                <Icons.Compass />
+                <span className="text-[10px] font-bold tracking-wide mt-1.5">Journey</span>
+              </button>
+              <button onClick={() => { triggerHaptic(); setActiveTab('saved'); }} className={`flex flex-col items-center transition-all duration-300 ${activeTab === 'saved' ? 'text-orange-500 scale-110' : 'text-gray-400 hover:text-gray-600'}`}>
+                <Icons.Book />
+                <span className="text-[10px] font-bold tracking-wide mt-1.5">Saved</span>
+              </button>
+            </div>
 
-          <AnimatePresence>
             {selectedVerseData && (
               <VerseView 
                 verseData={selectedVerseData} 
@@ -694,10 +683,14 @@ export default function App() {
                 onToggleSave={handleToggleSave}
               />
             )}
-          </AnimatePresence>
 
+          </div>
         </div>
-      </div>
-    </>
-  );
-}
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
