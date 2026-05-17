@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Calendar as CalendarIcon, Heart, Share2, PlayCircle, PauseCircle, 
-  BookOpen, ChevronLeft, ChevronRight, Sparkles, Volume2, 
-  CheckCircle2, Compass, Flame, X, Info, Lock, Map, Loader2,
-  Settings, User
+  BookOpen, ChevronLeft, ChevronRight, Sparkles, 
+  CheckCircle2, Compass, Flame, Map, Loader2
 } from 'lucide-react';
 
 const fontStyles = `
@@ -13,40 +12,35 @@ const fontStyles = `
   :root {
     --app-bg: #FCF8F2;
     --app-primary: #E8833A;
-    --app-text: #2D241E;
   }
-
   body {
     background-color: #1a1a1a;
     margin: 0;
     font-family: 'Outfit', sans-serif;
     overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
   }
-
   .sanskrit-text {
     font-family: 'Tiro Devanagari Hindi', serif;
     line-height: 1.8;
   }
-
   .serif-heading {
     font-family: 'Playfair Display', serif;
   }
-
   .glass-card {
-    background: rgba(255, 255, 255, 0.6);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(255, 255, 255, 0.8);
     box-shadow: 0 8px 32px rgba(232, 131, 58, 0.08);
   }
-
   ::-webkit-scrollbar {
     width: 0px;
     background: transparent;
   }
 `;
 
-const START_DATE_STR = "2026-05-17"; // The fixed launch date
+const START_DATE_STR = "2026-05-17"; 
 const TOTAL_VERSES = 700;
 const CHAPTER_COUNTS = [
   47, 72, 43, 42, 29, 47, 30, 28, 34, 42, 55, 20, 35, 27, 20, 24, 28, 78
@@ -68,12 +62,9 @@ const getDayOffset = (targetYMD) => {
 };
 
 const getGitaPosition = (offset) => {
-  // Unlock all dates by clamping the offset to a valid verse range (0 to 699)
-  let validOffset = offset;
-  if (validOffset < 0) validOffset = 0; // Past dates before start map to Day 1
-  if (validOffset >= TOTAL_VERSES) validOffset = TOTAL_VERSES - 1; // Future dates beyond end map to final verse
-
+  let validOffset = Math.max(0, Math.min(offset, TOTAL_VERSES - 1));
   let remaining = validOffset;
+  
   for (let i = 0; i < CHAPTER_COUNTS.length; i++) {
     if (remaining < CHAPTER_COUNTS[i]) {
       return { 
@@ -126,28 +117,23 @@ const richGitaDatabase = {
 
 const getVerseContent = (chapter, verse) => {
   const key = `${chapter}-${verse}`;
-  if (richGitaDatabase[key]) {
-    return { id: key, chapter, verse, ...richGitaDatabase[key] };
-  }
+  if (richGitaDatabase[key]) return { id: key, chapter, verse, ...richGitaDatabase[key] };
   
-  // Dynamic bilingual fallback generator ensuring 700 verses always render beautifully
   return {
-    id: key,
-    chapter,
-    verse,
+    id: key, chapter, verse,
     theme: `Divine Journey • Chapter ${chapter}`,
     sanskrit: `॥ श्रीमद्भगवद्गीता ॥\nअध्याय ${chapter} श्लोक ${verse}`,
     en: {
-      translation: `Chapter ${chapter}, Verse ${verse}. The divine dialogue between Arjuna and Krishna continues, revealing profound cosmic truths.`,
-      meaning: "As the conversation deepens on the battlefield of Kurukshetra, new layers of spiritual wisdom are unfolded regarding duty, existence, and karma.",
-      context: "Every single verse acts as a stepping stone toward ultimate clarity. Krishna systematically dismantles Arjuna's illusions to guide him toward his ultimate purpose.",
-      lesson: "Trust the process of your personal journey. Life unfolds one step at a time, just like this sequential journey through the Gita. Show up every day with a pure heart."
+      translation: `Chapter ${chapter}, Verse ${verse}. The divine dialogue between Arjuna and Krishna continues, revealing profound truths.`,
+      meaning: "As the conversation deepens on the battlefield, new layers of spiritual wisdom are unfolded regarding duty and existence.",
+      context: "Every verse acts as a stepping stone toward ultimate clarity. Krishna systematically dismantles Arjuna's illusions.",
+      lesson: "Trust the process of your personal journey. Life unfolds one step at a time. Show up every day with a pure heart."
     },
     hi: {
-      translation: `अध्याय ${chapter}, श्लोक ${verse}। अर्जुन और श्रीकृष्ण के बीच का यह दिव्य संवाद जारी है, जो ब्रह्मांड के गूढ़ सत्यों को उजागर करता है।`,
-      meaning: "कुरुक्षेत्र के युद्ध के मैदान में जैसे-जैसे बातचीत गहरी होती है, कर्तव्य, अस्तित्व और कर्म के बारे में आध्यात्मिक ज्ञान की नई परतें खुलती हैं।",
-      context: "श्रीमद्भगवद्गीता का हर एक श्लोक अंतिम स्पष्टता की दिशा में एक कदम के रूप में कार्य करता है। कृष्ण व्यवस्थित रूप से अर्जुन के मोह को दूर करते हैं।",
-      lesson: "अपनी व्यक्तिगत यात्रा की प्रक्रिया पर भरोसा करें। जीवन एक-एक कदम करके आगे बढ़ता है। हर दिन एक शुद्ध हृदय के साथ अपना कर्तव्य निभाएं।"
+      translation: `अध्याय ${chapter}, श्लोक ${verse}। अर्जुन और श्रीकृष्ण के बीच का यह दिव्य संवाद जारी है।`,
+      meaning: "युद्ध के मैदान में जैसे-जैसे बातचीत गहरी होती है, कर्तव्य और अस्तित्व के बारे में आध्यात्मिक ज्ञान की नई परतें खुलती हैं।",
+      context: "श्रीमद्भगवद्गीता का हर एक श्लोक स्पष्टता की दिशा में एक कदम है। कृष्ण व्यवस्थित रूप से अर्जुन के मोह को दूर करते हैं।",
+      lesson: "अपनी व्यक्तिगत यात्रा पर भरोसा करें। जीवन एक-एक कदम करके आगे बढ़ता है। हर दिन एक शुद्ध हृदय के साथ अपना कर्तव्य निभाएं।"
     }
   };
 };
@@ -213,10 +199,10 @@ const Toast = ({ message, visible }) => (
         initial={{ opacity: 0, y: 50, scale: 0.9 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 20, scale: 0.9 }}
-        className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[60] bg-gray-900/90 text-white px-6 py-3 rounded-full shadow-lg flex items-center space-x-2 backdrop-blur-md whitespace-nowrap"
+        className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] bg-gray-900/95 text-white px-6 py-3 rounded-full shadow-2xl flex items-center space-x-2 backdrop-blur-md whitespace-nowrap"
       >
         <CheckCircle2 size={18} className="text-green-400" />
-        <span className="text-sm font-medium">{message}</span>
+        <span className="text-sm font-medium tracking-wide">{message}</span>
       </motion.div>
     )}
   </AnimatePresence>
@@ -224,13 +210,11 @@ const Toast = ({ message, visible }) => (
 
 const VerseView = ({ verseData, date, onClose, isSaved, onToggleSave }) => {
   const [toast, setToast] = useState("");
-  const [audioState, setAudioState] = useState('idle'); // idle, loading, playing, error
+  const [audioState, setAudioState] = useState('idle');
   const [lang, setLang] = useState('en');
 
   useEffect(() => {
-    return () => {
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
-    };
+    return () => { if (window.speechSynthesis) window.speechSynthesis.cancel(); };
   }, []);
 
   const handleAudioToggle = () => {
@@ -238,24 +222,21 @@ const VerseView = ({ verseData, date, onClose, isSaved, onToggleSave }) => {
       setAudioState('error');
       return;
     }
-
     if (audioState === 'playing') {
       window.speechSynthesis.cancel();
       setAudioState('idle');
       return;
     }
-
     triggerHaptic('medium');
     setAudioState('loading');
     playTempleBell();
 
-    // Use native TTS for reliable offline/online female chanting simulation
     setTimeout(() => {
-      const textToRead = verseData.sanskrit.replace(/\|\|/g, '').replace(/\|/g, ''); // Clean formatting marks
+      const textToRead = verseData.sanskrit.replace(/\|\|/g, '').replace(/\|/g, '');
       const utter = new SpeechSynthesisUtterance(textToRead);
       utter.lang = 'hi-IN'; 
-      utter.rate = 0.75; // Slower, calmer pace
-      utter.pitch = 1.3; // Female tone simulation
+      utter.rate = 0.75; 
+      utter.pitch = 1.3; 
 
       utter.onstart = () => setAudioState('playing');
       utter.onend = () => setAudioState('idle');
@@ -267,35 +248,33 @@ const VerseView = ({ verseData, date, onClose, isSaved, onToggleSave }) => {
 
   const showToast = (msg) => {
     setToast(msg);
-    setTimeout(() => setToast(""), 2000);
+    setTimeout(() => setToast(""), 2500);
   };
 
   const content = verseData[lang];
 
   return (
     <motion.div 
-      initial={{ opacity: 0, y: '100%' }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: '100%' }}
-      transition={{ type: "spring", damping: 25, stiffness: 200 }}
+      initial={{ opacity: 0, y: '100%' }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: '100%' }}
+      transition={{ type: "spring", damping: 28, stiffness: 220 }}
       className="absolute inset-0 z-50 bg-[#FCF8F2] overflow-y-auto"
     >
       <Toast message={toast} visible={!!toast} />
       
       {/* Header Image Area */}
-      <div className="relative h-64 bg-gradient-to-br from-[#FFD194] to-[#70E1F5] overflow-hidden">
+      <div className="relative h-72 bg-gradient-to-br from-[#FFD194] to-[#70E1F5] overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-white/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4"></div>
         <div className="absolute bottom-0 left-0 w-48 h-48 bg-orange-500/20 rounded-full blur-2xl translate-y-1/4 -translate-x-1/4"></div>
         
         <div className="absolute top-0 left-0 right-0 p-6 flex justify-between items-center text-gray-800 pt-12">
-          <button onClick={() => { triggerHaptic(); onClose(); }} className="p-2 bg-white/30 backdrop-blur-md rounded-full shadow-sm">
+          <button onClick={() => { triggerHaptic(); onClose(); }} className="p-3 bg-white/30 backdrop-blur-md rounded-full shadow-sm active:scale-95 transition-transform">
             <ChevronLeft size={24} />
           </button>
           <div className="flex space-x-3">
-            <button onClick={() => { triggerHaptic('success'); onToggleSave(verseData); showToast(isSaved ? "Removed from Saved" : "Saved to Favorites"); }} className="p-2 bg-white/30 backdrop-blur-md rounded-full shadow-sm transition-colors">
+            <button onClick={() => { triggerHaptic('success'); onToggleSave(verseData); showToast(isSaved ? "Removed from Saved" : "Saved to Favorites"); }} className="p-3 bg-white/30 backdrop-blur-md rounded-full shadow-sm active:scale-95 transition-transform">
               <Heart size={20} className={isSaved ? "fill-orange-500 text-orange-500" : ""} />
             </button>
-            <button onClick={() => { triggerHaptic(); showToast("Link copied to clipboard!"); }} className="p-2 bg-white/30 backdrop-blur-md rounded-full shadow-sm">
+            <button onClick={() => { triggerHaptic(); showToast("Link copied to clipboard!"); }} className="p-3 bg-white/30 backdrop-blur-md rounded-full shadow-sm active:scale-95 transition-transform">
               <Share2 size={20} />
             </button>
           </div>
@@ -303,11 +282,11 @@ const VerseView = ({ verseData, date, onClose, isSaved, onToggleSave }) => {
 
         <div className="absolute bottom-6 left-6 right-6">
           <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2 }}>
-            <span className="px-3 py-1 bg-white/40 backdrop-blur-md rounded-full text-xs font-semibold text-orange-900 uppercase tracking-wider mb-2 inline-block">
+            <span className="px-4 py-1.5 bg-white/40 backdrop-blur-md rounded-full text-xs font-bold text-orange-900 uppercase tracking-widest mb-3 inline-block shadow-sm">
               {verseData.theme}
             </span>
-            <h2 className="text-3xl font-bold text-gray-900 serif-heading">Chapter {verseData.chapter}</h2>
-            <p className="text-gray-800 font-medium opacity-80 mt-1">Verse {verseData.verse} • {date}</p>
+            <h2 className="text-4xl font-bold text-gray-900 serif-heading">Chapter {verseData.chapter}</h2>
+            <p className="text-gray-800 font-semibold opacity-80 mt-1">Verse {verseData.verse} • {date}</p>
           </motion.div>
         </div>
       </div>
@@ -316,94 +295,90 @@ const VerseView = ({ verseData, date, onClose, isSaved, onToggleSave }) => {
       <div className="p-6 pb-32 space-y-8 bg-[url('https://www.transparenttextures.com/patterns/rice-paper-2.png')]">
         
         {/* Language Toggle */}
-        <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25 }} className="flex bg-orange-100/50 p-1.5 rounded-full border border-orange-200/50 w-full max-w-[240px] mx-auto shadow-inner">
-          <button onClick={() => { triggerHaptic('light'); setLang('en'); }} className={`flex-1 text-sm py-2 rounded-full font-medium transition-all duration-300 ${lang === 'en' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>English</button>
-          <button onClick={() => { triggerHaptic('light'); setLang('hi'); }} className={`flex-1 text-sm py-2 rounded-full font-medium transition-all duration-300 ${lang === 'hi' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>हिंदी</button>
+        <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.25 }} className="flex bg-orange-100/50 p-1.5 rounded-full border border-orange-200/50 w-full max-w-[260px] mx-auto shadow-inner">
+          <button onClick={() => { triggerHaptic('light'); setLang('en'); }} className={`flex-1 text-sm py-2.5 rounded-full font-bold transition-all duration-300 ${lang === 'en' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>English</button>
+          <button onClick={() => { triggerHaptic('light'); setLang('hi'); }} className={`flex-1 text-sm py-2.5 rounded-full font-bold transition-all duration-300 ${lang === 'hi' ? 'bg-white text-orange-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>हिंदी</button>
         </motion.div>
 
         {/* Sanskrit & Audio Player */}
         <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }} className="text-center">
-          <h3 className="text-sm font-semibold text-orange-400 uppercase tracking-widest mb-4">Sanskrit Shloka</h3>
-          <p className="sanskrit-text text-2xl text-gray-800 whitespace-pre-line leading-relaxed font-semibold">
+          <h3 className="text-xs font-bold text-orange-400 uppercase tracking-[0.2em] mb-4">Sanskrit Shloka</h3>
+          <p className="sanskrit-text text-[26px] text-gray-900 whitespace-pre-line leading-relaxed font-semibold px-4">
             {verseData.sanskrit}
           </p>
           
-          <div className="flex items-center space-x-4 bg-orange-50/50 p-3 rounded-2xl border border-orange-100/50 mt-6 text-left">
+          <div className="flex items-center space-x-4 bg-orange-50/70 p-4 rounded-3xl border border-orange-100/50 mt-8 text-left shadow-sm">
             <button 
               onClick={handleAudioToggle}
               disabled={audioState === 'loading'}
-              className="w-12 h-12 flex-shrink-0 flex items-center justify-center bg-gradient-to-r from-orange-400 to-amber-500 rounded-full text-white shadow-md shadow-orange-200 disabled:opacity-70 transition-transform active:scale-95"
+              className="w-14 h-14 flex-shrink-0 flex items-center justify-center bg-gradient-to-br from-orange-400 to-amber-500 rounded-full text-white shadow-lg shadow-orange-300/50 disabled:opacity-70 transition-transform active:scale-95"
             >
-              {audioState === 'loading' ? <Loader2 size={24} className="animate-spin" /> : 
-               audioState === 'playing' ? <PauseCircle size={28} /> : 
-               <PlayCircle size={28} />}
+              {audioState === 'loading' ? <Loader2 size={26} className="animate-spin" /> : 
+               audioState === 'playing' ? <PauseCircle size={30} /> : 
+               <PlayCircle size={30} className="ml-1" />}
             </button>
             <div className="flex-1">
               <div className="flex items-center space-x-2">
-                <p className="text-sm font-bold text-gray-800">Sacred Chanting</p>
+                <p className="text-base font-bold text-gray-800">Sacred Chanting</p>
                 {audioState === 'playing' && (
-                  <div className="flex items-end space-x-[2px] h-3">
+                  <div className="flex items-end space-x-[3px] h-4">
                     {[1, 2, 3].map(i => (
-                      <motion.div key={i} className="w-1 bg-orange-500 rounded-full"
-                        animate={{ height: ["40%", "100%", "40%"] }}
+                      <motion.div key={i} className="w-[3px] bg-orange-500 rounded-full"
+                        animate={{ height: ["30%", "100%", "30%"] }}
                         transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.15 }}
                       />
                     ))}
                   </div>
                 )}
               </div>
-              <p className="text-xs text-gray-500">
-                {audioState === 'error' ? 'Audio not supported.' : 'Listen to the divine verse'}
+              <p className="text-xs text-gray-500 font-medium mt-0.5">
+                {audioState === 'error' ? 'Audio not supported on this browser.' : 'Female voice rendition'}
               </p>
             </div>
           </div>
         </motion.div>
 
-        {/* Translation & Explanations */}
+        {/* Translation & Explanations (Bilingual) */}
         <AnimatePresence mode="wait">
           <motion.div 
             key={lang}
             initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.3 }}
             className="space-y-6"
           >
-            <div className="space-y-4">
-              <div className="glass-card p-5 rounded-2xl relative overflow-hidden">
-                <div className="absolute top-0 left-0 w-1 h-full bg-orange-400"></div>
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Translation</h4>
-                <p className={`${lang === 'hi' ? 'sanskrit-text text-lg' : 'text-gray-700 text-sm'} text-gray-800 leading-relaxed font-medium`}>
-                  {content.translation}
-                </p>
-              </div>
-              
-              <div className="glass-card p-5 rounded-2xl relative overflow-hidden bg-white/40 border border-orange-100">
-                <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Meaning</h4>
-                <p className={`${lang === 'hi' ? 'sanskrit-text text-[1.1rem]' : 'text-gray-700 text-sm'} leading-relaxed`}>
-                  {content.meaning}
-                </p>
-              </div>
+            <div className="glass-card p-6 rounded-3xl relative overflow-hidden bg-white/60">
+              <div className="absolute top-0 left-0 w-1.5 h-full bg-orange-400 rounded-l-3xl"></div>
+              <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3">Translation</h4>
+              <p className={`${lang === 'hi' ? 'sanskrit-text text-xl' : 'text-gray-800 text-base'} leading-relaxed font-medium`}>
+                {content.translation}
+              </p>
+            </div>
+            
+            <div className="glass-card p-6 rounded-3xl relative overflow-hidden bg-white/40 border border-orange-100/50">
+              <h4 className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3">Meaning</h4>
+              <p className={`${lang === 'hi' ? 'sanskrit-text text-lg' : 'text-gray-700 text-base'} leading-relaxed`}>
+                {content.meaning}
+              </p>
             </div>
 
-            <div>
-              <div className="flex items-center space-x-2 mb-3">
-                <BookOpen size={18} className="text-orange-500" />
-                <h3 className="text-lg font-semibold serif-heading text-gray-800">Context & Story</h3>
+            <div className="bg-white/30 p-6 rounded-3xl border border-white/50 shadow-sm">
+              <div className="flex items-center space-x-2 mb-4">
+                <BookOpen size={20} className="text-orange-500" />
+                <h3 className="text-xl font-bold serif-heading text-gray-800">Context & Story</h3>
               </div>
-              <p className={`${lang === 'hi' ? 'sanskrit-text text-[1.1rem]' : 'text-sm'} text-gray-600 leading-relaxed bg-white/30 p-5 rounded-2xl border border-white/50 shadow-sm`}>
+              <p className={`${lang === 'hi' ? 'sanskrit-text text-lg' : 'text-gray-700 text-base'} leading-relaxed`}>
                 {content.context}
               </p>
             </div>
 
-            <div>
-              <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-3xl p-6 text-white relative overflow-hidden shadow-2xl shadow-gray-900/20">
-                <div className="absolute top-0 right-0 p-4 opacity-10"><Sparkles size={64} /></div>
-                <div className="flex items-center space-x-2 mb-4 relative z-10">
-                  <Flame size={20} className="text-orange-400" />
-                  <h3 className="text-lg font-semibold tracking-wide">Modern Life Lesson</h3>
-                </div>
-                <p className={`${lang === 'hi' ? 'sanskrit-text text-[1.1rem]' : 'text-sm'} text-gray-200 leading-relaxed relative z-10 font-light`}>
-                  {content.lesson}
-                </p>
+            <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-[2rem] p-8 text-white relative overflow-hidden shadow-2xl shadow-gray-900/20">
+              <div className="absolute top-0 right-0 p-6 opacity-5"><Sparkles size={100} /></div>
+              <div className="flex items-center space-x-3 mb-5 relative z-10">
+                <Flame size={24} className="text-orange-400" />
+                <h3 className="text-xl font-bold tracking-wide">Modern Life Lesson</h3>
               </div>
+              <p className={`${lang === 'hi' ? 'sanskrit-text text-xl' : 'text-gray-200 text-base'} leading-relaxed relative z-10 font-light opacity-90`}>
+                {content.lesson}
+              </p>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -423,48 +398,48 @@ const CalendarView = ({ onSelectDate, streak, todayYMD }) => {
   const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
   const blanks = Array.from({ length: firstDayOfMonth }, (_, i) => i);
 
-  const prevMonth = () => setViewDate(new Date(currentYear, currentMonth - 1, 1));
-  const nextMonth = () => setViewDate(new Date(currentYear, currentMonth + 1, 1));
+  const prevMonth = () => { triggerHaptic('light'); setViewDate(new Date(currentYear, currentMonth - 1, 1)); };
+  const nextMonth = () => { triggerHaptic('light'); setViewDate(new Date(currentYear, currentMonth + 1, 1)); };
 
   const currentMonthName = viewDate.toLocaleString('default', { month: 'long' });
 
   return (
-    <div className="p-6 h-full overflow-y-auto pb-24">
-      <div className="flex justify-between items-end mb-8 mt-4">
+    <div className="p-6 h-full overflow-y-auto pb-32">
+      <div className="flex justify-between items-end mb-8 mt-6">
         <div>
-          <h2 className="text-3xl font-bold text-gray-800 serif-heading">Daily Journey</h2>
-          <p className="text-gray-500 font-medium mt-1 tracking-wide">Your Path to Wisdom</p>
+          <h2 className="text-4xl font-bold text-gray-900 serif-heading">Journey</h2>
+          <p className="text-gray-500 font-medium mt-1 tracking-wide">A Verse a Day</p>
         </div>
         <div className="flex flex-col items-end">
-          <div className="flex items-center space-x-1 text-orange-500 bg-orange-100/50 px-3 py-1 rounded-full border border-orange-200">
-            <Flame size={16} className="fill-orange-500" />
-            <span className="font-bold text-sm">{streak}</span>
+          <div className="flex items-center space-x-1.5 text-orange-600 bg-orange-100/80 px-4 py-1.5 rounded-full border border-orange-200 shadow-sm">
+            <Flame size={18} className="fill-orange-500" />
+            <span className="font-bold text-base">{streak}</span>
           </div>
-          <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mt-1">Day Streak</span>
+          <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-1.5">Day Streak</span>
         </div>
       </div>
 
-      <div className="mb-4 flex items-center justify-between px-1">
-        <h3 className="text-lg font-semibold text-gray-800 serif-heading">{currentMonthName} {currentYear}</h3>
-        <div className="flex space-x-2">
-          <button onClick={prevMonth} className="p-2 rounded-full hover:bg-gray-200 text-gray-600 transition-colors"><ChevronLeft size={20}/></button>
-          <button onClick={nextMonth} className="p-2 rounded-full hover:bg-gray-200 text-gray-600 transition-colors"><ChevronRight size={20}/></button>
+      <div className="mb-5 flex items-center justify-between px-2">
+        <h3 className="text-2xl font-bold text-gray-800 serif-heading">{currentMonthName} {currentYear}</h3>
+        <div className="flex space-x-2 bg-white/50 rounded-full p-1 border border-white">
+          <button onClick={prevMonth} className="p-2 rounded-full hover:bg-white text-gray-600 transition-colors active:scale-95"><ChevronLeft size={20}/></button>
+          <button onClick={nextMonth} className="p-2 rounded-full hover:bg-white text-gray-600 transition-colors active:scale-95"><ChevronRight size={20}/></button>
         </div>
       </div>
 
-      <div className="glass-card rounded-3xl p-5 border-white/60">
-        <div className="grid grid-cols-7 gap-2 mb-3 text-center">
+      <div className="glass-card rounded-[2rem] p-6 border-white/60">
+        <div className="grid grid-cols-7 gap-2 mb-4 text-center">
           {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, index) => (
-            <div key={`dow-${index}`} className="text-xs font-bold text-gray-400">{day}</div>
+            <div key={`dow-${index}`} className="text-[11px] font-bold text-gray-400 uppercase">{day}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-y-3 gap-x-2">
-          {blanks.map(b => <div key={`blank-${b}`} className="h-10"></div>)}
+        <div className="grid grid-cols-7 gap-y-4 gap-x-2">
+          {blanks.map(b => <div key={`blank-${b}`} className="h-12"></div>)}
           {days.map(day => {
             const dateStr = `${currentYear}-${String(viewDate.getMonth()+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
             const isToday = dateStr === todayYMD;
             
-            // All dates unlocked and mapped chronologically!
+            // All dates unlocked. Chronological mapping based on May 17, 2026.
             const cellOffset = getDayOffset(dateStr);
             const pos = getGitaPosition(cellOffset);
 
@@ -478,13 +453,13 @@ const CalendarView = ({ onSelectDate, streak, todayYMD }) => {
                   onSelectDate(dateStr, label);
                 }}
                 className={`
-                  h-11 w-full rounded-2xl flex flex-col items-center justify-center transition-all relative
-                  ${isToday ? 'bg-gradient-to-br from-orange-400 to-orange-500 text-white shadow-lg shadow-orange-500/40' : 'text-gray-800 bg-white/60 hover:bg-white shadow-sm border border-gray-100'}
+                  h-12 w-full rounded-2xl flex flex-col items-center justify-center transition-all relative
+                  ${isToday ? 'bg-gradient-to-br from-orange-400 to-amber-500 text-white shadow-lg shadow-orange-500/40 ring-2 ring-offset-2 ring-orange-200' : 'text-gray-800 bg-white/50 hover:bg-white shadow-sm border border-gray-100'}
                 `}
               >
-                <span className={`text-sm font-semibold ${isToday ? 'text-white' : ''}`}>{day}</span>
+                <span className={`text-base font-bold ${isToday ? 'text-white' : ''}`}>{day}</span>
                 {pos.chapter && (
-                  <span className={`text-[8px] font-bold mt-0.5 tracking-tighter ${isToday ? 'text-white/80' : 'text-orange-400'}`}>C{pos.chapter}</span>
+                  <span className={`text-[9px] font-bold mt-0.5 tracking-tighter ${isToday ? 'text-white/90' : 'text-orange-500'}`}>C{pos.chapter}</span>
                 )}
               </motion.button>
             );
@@ -505,17 +480,17 @@ const JourneyView = ({ todayYMD }) => {
   const daysRemaining = Math.max(0, TOTAL_VERSES - currentOffset);
 
   return (
-    <div className="p-6 h-full overflow-y-auto pb-24">
-      <h2 className="text-3xl font-bold text-gray-800 serif-heading mt-4 mb-8">Progress Tracker</h2>
+    <div className="p-6 h-full overflow-y-auto pb-32">
+      <h2 className="text-4xl font-bold text-gray-900 serif-heading mt-6 mb-8">Progress</h2>
 
-      <div className="glass-card rounded-3xl p-6 flex flex-col items-center justify-center text-center relative overflow-hidden mb-6">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-orange-400/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2"></div>
+      <div className="glass-card rounded-[2.5rem] p-8 flex flex-col items-center justify-center text-center relative overflow-hidden mb-6 bg-white/60">
+        <div className="absolute top-0 right-0 w-40 h-40 bg-orange-400/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
         
-        <div className="relative w-40 h-40 flex items-center justify-center mb-4">
+        <div className="relative w-48 h-48 flex items-center justify-center mb-6">
           <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(232, 131, 58, 0.2)" strokeWidth="8" />
+            <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(232, 131, 58, 0.15)" strokeWidth="8" />
             <motion.circle 
-              cx="50" cy="50" r="45" fill="none" stroke="#E8833A" strokeWidth="8"
+              cx="50" cy="50" r="45" fill="none" stroke="url(#orange-gradient)" strokeWidth="8"
               strokeDasharray="283"
               strokeDashoffset={283 - (283 * completionPercentage) / 100}
               strokeLinecap="round"
@@ -523,29 +498,35 @@ const JourneyView = ({ todayYMD }) => {
               animate={{ strokeDashoffset: 283 - (283 * completionPercentage) / 100 }}
               transition={{ duration: 1.5, ease: "easeOut" }}
             />
+            <defs>
+              <linearGradient id="orange-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#E8833A" />
+                <stop offset="100%" stopColor="#F5A623" />
+              </linearGradient>
+            </defs>
           </svg>
           <div className="absolute flex flex-col items-center">
-            <span className="text-3xl font-bold text-gray-800">{completionPercentage.toFixed(1)}%</span>
-            <span className="text-[10px] uppercase tracking-widest text-gray-500 font-bold">Complete</span>
+            <span className="text-4xl font-bold text-gray-900">{completionPercentage.toFixed(1)}<span className="text-2xl text-gray-400">%</span></span>
+            <span className="text-[11px] uppercase tracking-widest text-gray-500 font-bold mt-1">Complete</span>
           </div>
         </div>
 
-        <h3 className="text-xl font-bold text-gray-800 serif-heading mb-1">Currently On</h3>
-        <p className="text-orange-600 font-semibold bg-orange-100/50 px-4 py-1.5 rounded-full text-sm">
+        <h3 className="text-2xl font-bold text-gray-900 serif-heading mb-2">Currently On</h3>
+        <p className="text-orange-700 font-bold bg-orange-100/80 px-5 py-2 rounded-full text-sm shadow-inner border border-orange-200/50">
           Chapter {currentChapter} • Verse {currentVerse}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="glass-card rounded-2xl p-5 border-white/60 bg-white/40 text-center">
-          <Compass className="mx-auto mb-2 text-gray-400" size={24} />
-          <h4 className="text-2xl font-bold text-gray-800">{daysRemaining}</h4>
-          <p className="text-xs text-gray-500 font-medium uppercase tracking-wider mt-1">Days Left</p>
+        <div className="glass-card rounded-[2rem] p-6 border-white/60 bg-white/50 text-center">
+          <Compass className="mx-auto mb-3 text-orange-400" size={28} />
+          <h4 className="text-3xl font-bold text-gray-900">{daysRemaining}</h4>
+          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Days Left</p>
         </div>
-        <div className="glass-card rounded-2xl p-5 border-white/60 bg-white/40 text-center">
-          <Map className="mx-auto mb-2 text-gray-400" size={24} />
-          <h4 className="text-2xl font-bold text-gray-800">{TOTAL_VERSES}</h4>
-          <p className="text-xs text-gray-500 font-medium uppercase tracking-wider mt-1">Total Verses</p>
+        <div className="glass-card rounded-[2rem] p-6 border-white/60 bg-white/50 text-center">
+          <Map className="mx-auto mb-3 text-orange-400" size={28} />
+          <h4 className="text-3xl font-bold text-gray-900">{TOTAL_VERSES}</h4>
+          <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest mt-1">Total Verses</p>
         </div>
       </div>
     </div>
@@ -553,29 +534,32 @@ const JourneyView = ({ todayYMD }) => {
 };
 
 const SavedView = ({ savedVerses, onSelectVerse }) => (
-  <div className="p-6 h-full overflow-y-auto pb-24">
-    <h2 className="text-2xl serif-heading font-bold text-gray-800 mt-8 mb-2">Saved Wisdom</h2>
-    <p className="text-gray-500 text-sm mb-6">Your personal collection.</p>
+  <div className="p-6 h-full overflow-y-auto pb-32">
+    <h2 className="text-4xl serif-heading font-bold text-gray-900 mt-6 mb-2">Saved</h2>
+    <p className="text-gray-500 text-base font-medium mb-8">Your personal wisdom collection.</p>
 
     {savedVerses.length === 0 ? (
-      <div className="flex flex-col items-center justify-center py-20 text-center opacity-60">
-        <Heart size={48} className="text-gray-300 mb-4" />
-        <p className="text-gray-500">No verses saved yet.</p>
+      <div className="flex flex-col items-center justify-center py-32 text-center opacity-70">
+        <Heart size={56} className="text-gray-300 mb-5" />
+        <p className="text-gray-500 font-medium text-lg">No verses saved yet.</p>
+        <p className="text-gray-400 text-sm mt-2">Tap the heart icon on any verse to save it here.</p>
       </div>
     ) : (
       <div className="space-y-4">
         {savedVerses.map((verse, idx) => (
           <motion.div 
-            initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.1 }}
+            initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }}
             key={verse.id} onClick={() => { triggerHaptic(); onSelectVerse(verse); }}
-            className="glass-card rounded-2xl p-4 flex items-center justify-between cursor-pointer active:scale-[0.98] transition-transform bg-white/60 hover:bg-white"
+            className="glass-card rounded-[1.5rem] p-5 flex items-center justify-between cursor-pointer active:scale-[0.98] transition-transform bg-white/70 hover:bg-white shadow-sm border border-white"
           >
             <div>
-              <span className="text-[10px] font-bold text-orange-500 uppercase tracking-wider">Chapter {verse.chapter} • Verse {verse.verse}</span>
-              <p className="text-sm text-gray-900 font-bold mt-1 line-clamp-1">{verse.theme}</p>
-              <p className="text-xs text-gray-500 mt-1 line-clamp-1">{verse.en?.translation || "Sanskrit Verse"}</p>
+              <span className="text-[11px] font-bold text-orange-500 uppercase tracking-widest">Chapter {verse.chapter} • Verse {verse.verse}</span>
+              <p className="text-base text-gray-900 font-bold mt-1 line-clamp-1">{verse.theme}</p>
+              <p className="text-sm text-gray-500 font-medium mt-1 line-clamp-1">{verse.en?.translation || "Sanskrit Verse"}</p>
             </div>
-            <ChevronRight size={20} className="text-gray-300 flex-shrink-0 ml-2" />
+            <div className="bg-orange-50 p-2 rounded-full">
+              <ChevronRight size={20} className="text-orange-400 flex-shrink-0" />
+            </div>
           </motion.div>
         ))}
       </div>
@@ -583,10 +567,10 @@ const SavedView = ({ savedVerses, onSelectVerse }) => (
   </div>
 );
 
-export default function BhagavadGitaApp() {
+export default function App() {
   const [mounted, setMounted] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
-  const [activeTab, setActiveTab] = useState('calendar'); // calendar, journey, saved
+  const [activeTab, setActiveTab] = useState('calendar'); 
   
   const [selectedVerseData, setSelectedVerseData] = useState(null);
   const [selectedDateStr, setSelectedDateStr] = useState("");
@@ -639,8 +623,8 @@ export default function BhagavadGitaApp() {
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: fontStyles }} />
-      <div className="w-full h-screen bg-[#FCF8F2] flex items-center justify-center font-sans overflow-hidden">
-        <div className="w-full h-full max-w-md bg-[#FCF8F2] relative shadow-2xl overflow-hidden sm:rounded-[40px] sm:h-[850px] sm:border-[8px] border-gray-900">
+      <div className="w-full min-h-[100dvh] bg-[#1a1a1a] flex items-center justify-center font-sans overflow-hidden sm:p-4">
+        <div className="w-full h-[100dvh] sm:h-[850px] max-w-md bg-[#FCF8F2] relative shadow-2xl overflow-hidden sm:rounded-[40px] border-0 sm:border-[8px] border-gray-900">
           
           <AnimatePresence>
             {showSplash && (
@@ -654,27 +638,27 @@ export default function BhagavadGitaApp() {
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ delay: 0.2, duration: 0.8, ease: "easeOut" }}
-                  className="w-28 h-28 bg-white/20 backdrop-blur-xl rounded-full flex items-center justify-center shadow-2xl shadow-orange-500/20 mb-6 border border-white/40"
+                  className="w-32 h-32 bg-white/20 backdrop-blur-xl rounded-full flex items-center justify-center shadow-2xl shadow-orange-500/20 mb-8 border border-white/40"
                 >
-                  <Sparkles size={48} className="text-white drop-shadow-md" />
+                  <Sparkles size={56} className="text-white drop-shadow-md" />
                 </motion.div>
                 <motion.h1 
                   initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4 }}
-                  className="text-4xl font-bold text-white serif-heading tracking-wide drop-shadow-sm"
+                  className="text-4xl font-bold text-white serif-heading tracking-wide drop-shadow-md text-center px-4"
                 >
-                  Bhagavad Gita
+                  Bhagavad Gita<br/>Daily
                 </motion.h1>
                 <motion.p 
                   initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.6 }}
-                  className="text-orange-50 font-medium tracking-widest uppercase text-sm mt-2"
+                  className="text-orange-50 font-bold tracking-[0.3em] uppercase text-xs mt-4 opacity-90"
                 >
-                  Daily Journey
+                  Your Spiritual Journey
                 </motion.p>
               </motion.div>
             )}
           </AnimatePresence>
 
-          <div className="h-full relative z-10">
+          <div className="h-full relative z-10 bg-[url('https://www.transparenttextures.com/patterns/rice-paper-2.png')]">
             {activeTab === 'calendar' && <CalendarView onSelectDate={handleSelectDate} streak={streak} todayYMD={todayYMD} />}
             {activeTab === 'journey' && <JourneyView todayYMD={todayYMD} />}
             {activeTab === 'saved' && (
@@ -685,18 +669,18 @@ export default function BhagavadGitaApp() {
             )}
           </div>
 
-          <div className="absolute bottom-0 left-0 right-0 bg-white/80 backdrop-blur-xl border-t border-white/50 px-6 py-4 pb-6 flex justify-around items-center z-20 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
-            <button onClick={() => { triggerHaptic(); setActiveTab('calendar'); }} className={`flex flex-col items-center transition-colors ${activeTab === 'calendar' ? 'text-orange-500' : 'text-gray-400 hover:text-gray-600'}`}>
-              <CalendarIcon size={24} className="mb-1" />
-              <span className="text-[10px] font-bold">Daily</span>
+          <div className="absolute bottom-0 left-0 right-0 bg-white/90 backdrop-blur-2xl border-t border-gray-100 px-6 py-4 pb-8 flex justify-around items-center z-20 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+            <button onClick={() => { triggerHaptic(); setActiveTab('calendar'); }} className={`flex flex-col items-center transition-colors ${activeTab === 'calendar' ? 'text-orange-500 scale-110' : 'text-gray-400 hover:text-gray-600'} transition-all duration-300`}>
+              <CalendarIcon size={24} className="mb-1.5" />
+              <span className="text-[10px] font-bold tracking-wide">Daily</span>
             </button>
-            <button onClick={() => { triggerHaptic(); setActiveTab('journey'); }} className={`flex flex-col items-center transition-colors ${activeTab === 'journey' ? 'text-orange-500' : 'text-gray-400 hover:text-gray-600'}`}>
-              <Compass size={24} className="mb-1" />
-              <span className="text-[10px] font-bold">Journey</span>
+            <button onClick={() => { triggerHaptic(); setActiveTab('journey'); }} className={`flex flex-col items-center transition-colors ${activeTab === 'journey' ? 'text-orange-500 scale-110' : 'text-gray-400 hover:text-gray-600'} transition-all duration-300`}>
+              <Compass size={24} className="mb-1.5" />
+              <span className="text-[10px] font-bold tracking-wide">Journey</span>
             </button>
-            <button onClick={() => { triggerHaptic(); setActiveTab('saved'); }} className={`flex flex-col items-center transition-colors ${activeTab === 'saved' ? 'text-orange-500' : 'text-gray-400 hover:text-gray-600'}`}>
-              <BookOpen size={24} className="mb-1" />
-              <span className="text-[10px] font-bold">Saved</span>
+            <button onClick={() => { triggerHaptic(); setActiveTab('saved'); }} className={`flex flex-col items-center transition-colors ${activeTab === 'saved' ? 'text-orange-500 scale-110' : 'text-gray-400 hover:text-gray-600'} transition-all duration-300`}>
+              <BookOpen size={24} className="mb-1.5" />
+              <span className="text-[10px] font-bold tracking-wide">Saved</span>
             </button>
           </div>
 
